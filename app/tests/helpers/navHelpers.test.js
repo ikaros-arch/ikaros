@@ -10,11 +10,15 @@ describe('navHelpers', () => {
     beforeEach(() => {
       // Mock scrollIntoView
       Element.prototype.scrollIntoView = vi.fn();
+      // scrollto defers the scroll to a double requestAnimationFrame; run the
+      // frames synchronously so the assertions can observe the call.
+      vi.stubGlobal('requestAnimationFrame', (cb) => { cb(); return 0; });
     });
     
     afterEach(() => {
       // Clean up mocks
       vi.restoreAllMocks();
+      vi.unstubAllGlobals();
       
       // Clear any elements added to the document
       document.body.innerHTML = '';

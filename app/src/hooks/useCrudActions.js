@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { makeRequest } from 'services/query';
-import { useStore } from 'services/store';
+import { createInitialAsu } from 'helpers/initialAsu';
+import { useStore } from '@/stores/store';
 import { formatISO } from 'date-fns';
 import { 
   goToRecord
@@ -9,7 +10,7 @@ import {
 
 
 export default function useCrudActions(
-  { setSelectedRowData, selectedRowData, viewTable, editTable }
+  { setSelectedRowData, selectedRowData = {}, initialData = {}, viewTable, editTable, newType, listen = true }
 ) {
 //hooks
   const navigate = useNavigate();
@@ -22,110 +23,146 @@ export default function useCrudActions(
   const activeActor = useStore(state => state.activeActor);
 
 
+// Perform CRUD action
+  const performCrudAction = async ({
+    actionType,
+    endpoint,
+    data = {},
+    successMessage,
+    errorMessage,
+    onSuccess,
+    onError,
+  }) => {
+    // Set method based on actioType using a switch statement
+    let method;
+    switch (actionType) {
+      case "new":
+        method = "POST";
+        break;
+      case "save":
+        method = "PATCH";
+        break;
+      case "revert":
+        method = "GET";
+        break;
+      case "delete":
+        method = "DELETE";
+        break;
+      default:
+        console.error("Invalid action type");
+        return;
+    }
+
+    try {
+      //console.log(actionType);
+      updateButtonAction(actionType, false);
+      const response = await makeRequest(method, endpoint, data, { Prefer: "return=representation" });
+      console.log(`${actionType} successful:`, response);
+
+      // Call the success callback if provided. It may return a note for
+      // something that went wrong after the action itself succeeded.
+      const note = onSuccess ? await onSuccess(response) : null;
+
+      setSnackbarData({
+        actionType,
+        messageType: note ? "warning" : "success",
+        messageText: note ? `${successMessage}\n\n${note}` : successMessage,
+      });
+    } catch (error) {
+      console.error(`${actionType} failed:`, error);
+
+      // Call the error callback if provided
+      if (onError) onError(error);
+
+      setSnackbarData({
+        actionType,
+        messageType: "error",
+        messageText: `${errorMessage}\n\n${error.message}\n${error.response?.data?.message || ""}`,
+      });
+    } finally {
+      setSnackbarOpen(true);
+    }
+  };
+
 // Functions for CRUD button actions
   const actions = {
     new: async () => {
-      console.log('New');
-      updateButtonAction("new", false);
-      try {
-        const newRow = await makeRequest(
-                                  'POST', 
-                                  `${editTable}`,
-                                  '',
-                                  "Prefer: return=representation"
-                                );
-        if (type){
-          console.log(`Navigate to: ${type}/${newRow[0].uuid}`)
-          goToRecord(navigate, `${type}/${newRow[0].uuid}`)
-        } else {
-          goToRecord(navigate, newRow[0]?.entry_id ? newRow[0].entry_id : newRow[0].uuid)
-        }
-        
-        setSnackbarData ({
-          "actionType": "new",
-          "messageType": "success",
-          "messageText": "Record created."
-        });
-      } catch (error) {
-        console.log('Error saving data: ', error);
-        setSnackbarData ({
-          "actionType": "new",
-          "messageType": "error",
-          "messageText": "Record creation failed: \n\n" + error.message + " \n " + error.response.data.message
-        });
-      }
-     setSnackbarOpen(true)
+      const newData = {
+        ...initialData,
+        updated_by: activeActor?.uuid || null,
+      };
+
+      await performCrudAction({
+        actionType: "new",
+        endpoint: `${editTable}`,
+        data: newData,
+        successMessage: "Record created.",
+        errorMessage: "Record creation failed.",
+        onSuccess: async (response) => {
+          const newRow = response[0];
+          // A new fill/deposit, surface or section context gets ASU 1, made
+          // by the app since migration 068 (helpers/initialAsu.js).
+          let note = null;
+          try {
+            await createInitialAsu(makeRequest, editTable, newRow, {
+              asuTypeTerms: useStore.getState().terms?.asu_type,
+            });
+          } catch (asuError) {
+            console.warn('ASU 1 not created:', asuError);
+            note = `Its ASU 1 could not be created: ${asuError.response?.data?.message ?? asuError.message}.`;
+          }
+          if (newType) {
+            console.log(`Navigate to: ${newType}/${newRow.uuid}`);
+            goToRecord(navigate, `${newType}/${newRow.uuid}`);
+          } else if (type) {
+            console.log(`Navigate to: ${type}/${newRow.uuid}`);
+            goToRecord(navigate, `${type}/${newRow.uuid}`);
+          } else {
+            goToRecord(navigate, newRow?.entry_id || newRow.uuid);
+          }
+          return note;
+        },
+      });
     },
     save: async () => {
-      console.log('Save');
-      updateButtonAction("save", false);
-      try {
-        const updateData = {...selectedRowData, updated_at: formatISO(new Date()), updated_by: activeActor?.uuid || null};
-        const updatedRow = await makeRequest(
-                                  'PATCH', 
-                                  `${editTable}?uuid=eq.${selectedRowData.uuid}`,
-                                  updateData, 
-                                  "Prefer: return=representation"
-                                );
-        console.log('Data updated: ', updatedRow);
-        setSnackbarData ({
-          "actionType": "save",
-          "messageType": "success",
-          "messageText": "Data saved."
-        });
-      } catch (error) {
-        console.log('Error saving data: ', error);
-        setSnackbarData ({
-          "actionType": "save",
-          "messageType": "error",
-          "messageText": "Save failed: \n\n" + error.message + " \n " + error.response?.data.message
-        });
-      }
-     setSnackbarOpen(true)
+      const updateData = {
+        ...selectedRowData,
+        updated_at: formatISO(new Date()),
+        updated_by: activeActor?.uuid || null,
+      };
+
+      await performCrudAction({
+        actionType: "save",
+        endpoint: `${editTable}?uuid=eq.${selectedRowData.uuid}`,
+        data: updateData,
+        successMessage: "Data saved.",
+        errorMessage: "Save failed.",
+      });
     },
     revert: async () => {
-      console.log('Revert');
-      updateButtonAction("revert", false);
-      try {
-        const data = await makeRequest('get', `${viewTable}?uuid=eq.${selectedRowData.uuid}`, {}, {});
-        setSelectedRowData(data[0]);
-        setSnackbarData ({
-          "actionType": "revert",
-          "messageType": "info",
-          "messageText": "Data reverted."
-        });
-      } catch (error) {
-        console.log('Error reverting data. ');
-        setSnackbarData ({
-          "actionType": "revert",
-          "messageType": "error",
-          "messageText": "Revert failed."
-        });
-      }      
-      setSnackbarOpen(true)
+      await performCrudAction({
+        actionType: "revert",
+        endpoint: `${viewTable}?uuid=eq.${selectedRowData.uuid}`,
+        successMessage: "Data reverted.",
+        errorMessage: "Revert failed.",
+        onSuccess: (response) => {
+          setSelectedRowData(response[0]);
+        },
+      });
     },
     delete: async () => {
-      console.log('Delete ', selectedRowData?.uuid);
-      updateButtonAction("delete", false);
-      try {
-        const deletedRow = await makeRequest('DELETE', `${editTable}?uuid=eq.${selectedRowData.uuid}`,'{}', "Prefer: return=representation");
-        console.log("Row deleted: ", deletedRow[0].uuid)
-        setSelectedRowData(null);
-        goToRecord(navigate, './')
-        setSnackbarData ({
-          "actionType": "delete",
-          "messageType": "success",
-          "messageText": "Row " + (deletedRow[0]?.entry_id ? deletedRow[0].entry_id : deletedRow[0].uuid) + " deleted."
-        });
-        setSnackbarOpen(true)
-      } catch (error) {
-        console.log('Error deleting data: ', error);
-        setSnackbarData ({
-          "actionType": "delete",
-          "messageType": "error",
-          "messageText": "Delete failed: \n\n" + error.message + " \n " + error.response?.data.message
-        });
-      };
+      await performCrudAction({
+        actionType: "delete",
+        endpoint: `${editTable}?uuid=eq.${selectedRowData.uuid}`,
+        successMessage: "Row deleted.",
+        errorMessage: "Delete failed.",
+        onSuccess: (response) => {
+          const deletedRow = response[0];
+          console.log("Row deleted:", deletedRow.uuid);
+          setSelectedRowData(null);
+          goToRecord(navigate, "./");
+        },
+      });
     },
   };
 
@@ -140,6 +177,18 @@ export default function useCrudActions(
   useEffect(() => {
 //    console.log('Current buttonAction:', buttonAction);
 
+    // Read-only mode: callers pass `editTable: undefined` to declare
+    // the page is non-editable. Ignore any stray button presses so a
+    // mis-routed action can't fire a POST/PATCH/DELETE to `undefined`.
+    if (!editTable) return;
+
+    // `listen: false`: the caller only wants the returned actions (NewMenu
+    // calls `new` itself). Without it NewMenu also answered every Save on the
+    // page with a second PATCH of the whole loaded row, after the record
+    // sheet's own. On a raster that put back the status, footprint and
+    // metadata from before an upload, over what the pipeline had stored (#69).
+    if (!listen) return;
+
     const runAction = async (action) => {
       if (actions[action]) {
         await actions[action]();
@@ -152,4 +201,13 @@ export default function useCrudActions(
       }
     });
   }, [buttonAction, selectedRowData ]);
+
+  // Expose the action callbacks so callers (e.g. NewMenu) can invoke
+  // them directly instead of going through the global `buttonAction`
+  // signal. The global signal broadcasts to every mounted
+  // `useCrudActions`, which on pages that mount both NewMenu and a
+  // Left/Right editor would otherwise fire two POSTs for a single
+  // click. Direct invocation lets the originating component own the
+  // action without sibling hooks reacting to the same flag.
+  return actions;
 };

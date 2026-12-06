@@ -70,7 +70,7 @@ import traverse from '@babel/traverse';
 
 const srcDir = path.resolve(__dirname, '../../src');
 
-// Aliases from your vite.config.js
+// Aliases from your vite.config.mjs
 const aliases = {
   '@': '/src',
   'assets': '/src/assets',
@@ -81,7 +81,9 @@ const aliases = {
   'services': '/src/services',
 };
 
-describe('Route Configuration Validation', () => {
+// Scans the whole source tree: on a cold run (first run after an install) that
+// can exceed the 5 s default test timeout, so this suite gets 30 s.
+describe('Route Configuration Validation', { timeout: 30_000 }, () => {
   it.skip('should have unique route paths', () => {
     const routes = extractRoutes();
     const duplicateRoutes = findDuplicateRoutes(routes);

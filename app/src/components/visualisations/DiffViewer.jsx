@@ -6,6 +6,8 @@ import 'diff2html/bundles/css/diff2html.min.css';
 const DiffViewer = ({ oldData, newData }) => {
   if (!oldData || !newData) {
     return <p>No data to compare.</p>;
+  } else if (oldData === newData) {
+    return <p>No differences found.</p>;
   }
 
   // Generate the diff string using the `diff` library

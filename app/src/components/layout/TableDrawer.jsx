@@ -5,10 +5,10 @@ import Fab from '@mui/material/Fab';
 import Zoom from '@mui/material/Zoom';
 import { blueGrey, grey } from '@mui/material/colors';
 import CloseIcon from '@mui/icons-material/Close';
-import { useStore } from 'services/store';
-import { SelectTable, ViewTable } from 'components/layout/Table';
+import { useStore } from '@/stores/store';
+import { SelectTable, ViewTable, PaginatedViewTable } from 'components/layout/Table';
 
-export default function TableDrawer({ columns, listTable, idCol, subCol, viewTable }) {
+export default function TableDrawer({ columns, listTable, idCol, subCol, viewTable, paginated, paginatedProps }) {
   const tableOpen = useStore(state => state.tableOpen);
   const setTableOpen = useStore(state => state.setTableOpen);
   const [loading, setLoading] = useState(false);
@@ -25,11 +25,21 @@ export default function TableDrawer({ columns, listTable, idCol, subCol, viewTab
       anchor={'right'}
       open={tableOpen}
       onClose={toggleDrawer(false)}
-      PaperProps={{
-        sx: { width: isMobile ? '100vw' : '60%' },
+      slotProps={{
+        paper: {
+          sx: { width: isMobile ? '100vw' : '60%' },
+        }
       }}
     >
-      {viewTable ?
+      {paginated ?
+        <PaginatedViewTable
+          columns={columns}
+          listTable={listTable}
+          idCol={idCol}
+          subCol={subCol}
+          {...(paginatedProps || {})}
+        />
+        : viewTable ?
         <ViewTable
           columns={columns}
           listTable={listTable}
@@ -47,7 +57,7 @@ export default function TableDrawer({ columns, listTable, idCol, subCol, viewTab
       }
       {isMobile && (
         <Zoom in={tableOpen} style={{ transitionDelay: tableOpen ? '200ms' : '0ms' }}>
-          <Fab 
+          <Fab
             color={blueGrey[300]}
             aria-label="add"
             onClick={toggleDrawer(false)}

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate  } from 'react-router-dom';
 import { geoJSON } from 'leaflet';
-import { MapContainer, GeoJSON, Marker, Circle, useMap } from 'react-leaflet'
-import Grid from '@mui/material/Grid2';
+import { MapContainer, GeoJSON, Marker, Circle, useMap, TileLayer } from 'react-leaflet'
+import Grid from '@mui/material/Grid';
 import Autocomplete from '@mui/material/Autocomplete';
 import Typography from '@mui/material/Typography';
 import TextField from '@mui/material/TextField';
@@ -14,8 +14,7 @@ import AddIcon from '@mui/icons-material/Add';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import LocationSearchingIcon from '@mui/icons-material/LocationSearching';
 import SettingsBackupRestoreIcon from '@mui/icons-material/SettingsBackupRestore';
-import GoogleMutantLayer from 'components/GoogleMutant';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { makeRequest } from 'services/query';
 import { 
   AreaFilters
@@ -111,7 +110,7 @@ const SurveySelSample = () => {
 
   const handlePress = async (target) => {
     if (target === 'select') {
-      const updateData = await makeRequest('post', `edit_sample`, data, 'Prefer: return=representation');
+      const updateData = await makeRequest('post', `edit_sample`, data, { Prefer: "return=representation" });
       const getData = await makeRequest('get', `view_sample?uuid=eq.${updateData[0].uuid}`, {}, {});
       setCurrSample(getData[0]);
       console.log(getData);
@@ -120,8 +119,16 @@ const SurveySelSample = () => {
   };
 
   return (
-    <Grid container spacing={1} padding={1} sx={{ paddingTop: '22px' }}>
-      <Grid size={{ xs: 3, sm: 3, md: 3, lg: 2 }} order={{ xs: 7, sm: 3 }}>
+    <Grid
+      container
+      spacing={1}
+      sx={{
+        padding: 1,
+        paddingTop: '22px'
+      }}>
+      <Grid size={{ xs: 3, sm: 3, md: 3, lg: 2 }} sx={{
+        order: { xs: 7, sm: 3 }
+      }}>
         <Card >
           <CardActionArea>
           { !getLocation ?
@@ -135,8 +142,10 @@ const SurveySelSample = () => {
           }
           </CardActionArea>
         </Card>  
-      </Grid>                                          
-      <Grid size={{ xs: 3, sm: 3, md: 3 }} order={{ xs: 1 }}>
+      </Grid>
+      <Grid size={{ xs: 3, sm: 3, md: 3 }} sx={{
+        order: { xs: 1 }
+      }}>
           <TextField
             label="Sample ID"
             variant="outlined"
@@ -146,8 +155,10 @@ const SurveySelSample = () => {
             value={data.name || null}
             onChange={(event) => setData({ ...data, 'name': event.target.value })} 
           />  
-      </Grid>                                          
-      <Grid size={{ xs: 9, sm: 6, md: 6 }} order={{ xs: 2 }}>
+      </Grid>
+      <Grid size={{ xs: 9, sm: 6, md: 6 }} sx={{
+        order: { xs: 2 }
+      }}>
         <Autocomplete
           options={filteredOptions}
           getOptionLabel={(option) => `T${option.name} in ${option.parent}. ${option.status === true ? 'Walked' : 'Not walked'}`}
@@ -163,8 +174,10 @@ const SurveySelSample = () => {
           )}           
           renderInput={(params) => <TextField {...params} label="Select tract" variant="outlined" />}
         />
-      </Grid>                              
-      <Grid size={{ xs: 12, sm: 12, md: 6, lg: 6 }} order={{ xs: 5 }} >
+      </Grid>
+      <Grid size={{ xs: 12, sm: 12, md: 6, lg: 6 }} sx={{
+        order: { xs: 5 }
+      }} >
         <Paper 
           elevation={1}
           sx={{ 
@@ -181,7 +194,10 @@ const SurveySelSample = () => {
             zoom={15} 
             scrollWheelZoom={true}
           >
-            <GoogleMutantLayer />
+            <TileLayer
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+              attribution="Map data &copy; Esri"
+            />
             {filteredOptions.map((option) => (
               <GeoJSON 
                 key={option.uuid} 
@@ -206,14 +222,18 @@ const SurveySelSample = () => {
             <LocationMarker selectedItem={selectedItem} getLocation={getLocation} />
           </MapContainer>
         </Paper>  
-      </Grid>   
-      <Grid size={{ xs: 9, sm: 12 }} order={{ xs: 6 }}>
+      </Grid>
+      <Grid size={{ xs: 9, sm: 12 }} sx={{
+        order: { xs: 6 }
+      }}>
         <AreaFilters 
           filters={filters}
           setFilters={setFilters}
         />
       </Grid>
-      <Grid size={{ xs: 6, sm: 6, md: 6, lg: 6 }} order={{ xs: 7 }}>
+      <Grid size={{ xs: 6, sm: 6, md: 6, lg: 6 }} sx={{
+        order: { xs: 7 }
+      }}>
         <Card >
           <CardActionArea>
             <CardContent 
@@ -226,7 +246,9 @@ const SurveySelSample = () => {
           </CardActionArea>
         </Card>        
       </Grid>
-      <Grid size={{ xs: 6, sm: 6, md: 6, lg: 6 }} order={{ xs: 8, sm: 7 }}>
+      <Grid size={{ xs: 6, sm: 6, md: 6, lg: 6 }} sx={{
+        order: { xs: 8, sm: 7 }
+      }}>
         <Card >
           <CardActionArea>
             <CardContent onClick={() => handlePress('select')}>
@@ -237,7 +259,7 @@ const SurveySelSample = () => {
             </CardContent>
           </CardActionArea>
         </Card> 
-      </Grid>                      
+      </Grid>
     </Grid>
   );
 };

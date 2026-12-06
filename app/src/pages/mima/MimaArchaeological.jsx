@@ -1,36 +1,42 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import Grid from '@mui/material/Grid2';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
+import { useDataLoader } from 'hooks/useDataLoader';
 import useCrudActions from '@/hooks/useCrudActions';
 import { EntryNavigator } from 'components/buttons/EntryNavigator';
 import ArchFields from 'components/input/mima/ArchFields';
 import TableDrawer from 'components/layout/TableDrawer';
-import { colDef } from 'helpers/tableRenders';
-import { ReadMap } from 'components/sheets/mima/MimaMap';
+import { colDef } from '@/helpers/renderers';
+import { ViewMap } from 'components/sheets/mima/MimaMap';
 import { Bibliography } from 'components/sheets/mima/MimaBibliography';
 import { Images, Documents, Links, Threed } from 'components/sheets/mima/MimaResources';
 import Relationships from 'components/sheets/mima/MimaRels';
 import Audit from 'components/sheets/mima/MimaAudit';
-import { PageContent, HalfPage, LeftStack, RightStack, DataEntry } from 'components/layout/Sheets';
+import { PageContent, HalfPage, LeftStack, RightStack, ViewStack, DataView, DataEntry } from 'components/layout/Sheets';
 import { menuDefs } from 'components/layout/NavMenu';
 import {
   IdFields,
-  DatingFields, 
-  PlaceFields, 
+  DatingFields,
   PrisonFields,
   AMIFields,
-  CommentaryFields
+  CommentaryFields,
+  CopyrightFields
 } from 'components/input/mima/CommonFields';
 import { ArchIcon } from 'components/LocalIcons';
-import { makeRequest } from 'services/query';
 import PageHeader from 'components/layout/PageHeader';
+import { handleInputChange } from 'helpers/buttonActions';
+
+const apiTable = 'v_archaeological';
+const editTable = 'edit_archaeological';
+const listTable = 'list_archaeological';
+const idCol = 'entry_id';
 
 const LeftHalf = ({ currData, setCurrData }) => {
   const leftMenuItems = [
     menuDefs.info,
     menuDefs.commentary,
     { iconClass: 'fa fa-tags fa-fw', scrollTarget: 'arch', title: 'Field data' },
+    menuDefs.copyright
   ];
 
   return (
@@ -47,48 +53,75 @@ const LeftHalf = ({ currData, setCurrData }) => {
         <PrisonFields currData={currData} setCurrData={setCurrData} />
         <AMIFields currData={currData} setCurrData={setCurrData} />
       </DataEntry>
+      <DataEntry id="copyright" >
+        <CopyrightFields currData={currData} setCurrData={setCurrData} />
+      </DataEntry>
     </LeftStack>
   );
 };
 
-const RightHalf = ({ currData, setCurrData }) => {
-  const currUUID = useMemo(() => currData?.uuid, [currData?.uuid]);
-  const currPlace = useMemo(() => currData?.place, [currData?.place]);
-  const currBiblio = useMemo(() => currData?.bibliography, [currData?.bibliography]);
-  const userRole = useStore(state => state.userRole);
+const ViewLeftHalf = ({ currData }) => {
+  return (
+    <ViewStack currData={currData} >
+      <DataView id="info" rolling >
+        <IdFields currData={currData} />
+        <CommentaryFields currData={currData} />
+        <ArchFields currData={currData} />
+        <DatingFields currData={currData} />
+        <PrisonFields currData={currData} />
+        <AMIFields currData={currData} />
+        <CopyrightFields currData={currData} />
+      </DataView>
+    </ViewStack>
+  );
+}
 
-  const rightMenuItems = [
-    menuDefs.map,
+const RightHalf = ({ currData, setCurrData, userRole }) => {
+  const currUUID = useMemo(() => currData?.uuid, [currData?.uuid]);
+  const currBiblio = useMemo(() => currData?.bibliography, [currData?.bibliography]);
+  const editMode = useStore(state => state.editMode);
+
+  // Build base menu items (without disabled flags)
+  const rightMenuItems = React.useMemo(() => {
+    const items = [
+    menuDefs.viewmap,
     menuDefs.threed,
-    menuDefs.rel,
     menuDefs.links,
     menuDefs.images,
     menuDefs.documents,
     menuDefs.biblio,
-  ];
+    ];
+    if (userRole !== 'anonymous') items.push(menuDefs.rel);
+    if (userRole === 'admin') items.push(menuDefs.audit);
+    return items;
+  }, [userRole]);
 
-  if (userRole === 'admin') {
-    rightMenuItems.push(menuDefs.audit);
+  const updateData = (bibliography) => {
+    const newData = {
+      target: {
+        name: "bibliography",
+        value: bibliography
+      }
+    }
+    handleInputChange(newData, currData, setCurrData);
   }
 
-  return (
-    <RightStack currData={currData} menuItems={rightMenuItems} >
-      <ReadMap 
-        currPlace={currPlace}
+  const children = (
+    <>
+      <ViewMap
+        currData={currData}
+        setCurrData={editMode ? setCurrData : null}
         parent={'archaeological'}
       />
-      <div className="thirtyheight">
-        <Grid container spacing={2} paddingTop={2} > 
-          <PlaceFields currData={currData} setCurrData={setCurrData} />
-        </Grid>
-      </div>
-      <Threed 
+      <Threed
         parent={'archaeological'}
       />
-      <Relationships
-        currUUID={currUUID}
-        parent={'archaeological'}
-      />
+      { userRole !== 'anonymous' && (
+        <Relationships
+          currUUID={currUUID}
+          parent={'archaeological'}
+        />
+      )}
       <Links
         parent={'archaeological'}
       />
@@ -101,29 +134,38 @@ const RightHalf = ({ currData, setCurrData }) => {
       <Bibliography
         currBiblio={currBiblio}
         currUUID={currUUID}
+        updateParent={updateData}
         parent={'archaeological'}
       />
-{ userRole === 'admin' && (
-      <Audit 
-        parent={'archaeological'}
-      />
-)}
+      { userRole === 'admin' && (
+        <Audit parent={'archaeological'}/>
+      )}
+    </>
+  );
+
+  return editMode ? (
+    <RightStack currData={currData} menuItems={rightMenuItems}>
+      {children}
     </RightStack>
+  ) : (
+    <ViewStack currData={currData} menuItems={rightMenuItems} right>
+      {children}
+    </ViewStack>
   );
 };
 
-
 const Archaeological = () => {
-  let { id } = useParams(); // Grabs the entryID from the URL  
+  let { id } = useParams(); // Grabs the entryID from the URL
   console.log("Render Archaeological");
 
-  const setTableOpen = useStore(state => state.setTableOpen);
   const currData = useStore(state => state.currArch);
   const setCurrData = useStore(state => state.setCurrArch);
   const storedUuid = useStore(state => state.currUuid);
   const setCurrUuid = useStore(state => state.setCurrUuid);
-  const setCurrEntryId = useStore(state => state.setCurrEntryId);  
+  const setCurrEntryId = useStore(state => state.setCurrEntryId);
   const [dataForDb, setDataForDb] = useState(null);
+  const editMode = useStore(state => state.editMode);
+  const userRole = useStore(state => state.userRole);
 
   const navigate = useNavigate();
 
@@ -135,40 +177,23 @@ const Archaeological = () => {
     }
     if (currData?.uuid && currData.uuid !== storedUuid) {
       console.log("Set UUID: " + currData.uuid);
-      console.log("Stored UUID: " + storedUuid);
+      // console.log("Stored UUID: " + storedUuid);
       setCurrUuid(currData.uuid);
+      setCurrEntryId(currData.entry_id);
     }
   }, [currData]);
 
-  const apiTable = 'v_archaeological';
+  const { loadCurrData } = useDataLoader();
+  useEffect(() => {
+    loadCurrData(id, apiTable, currData, setCurrData, idCol);
+  }, [id]);
 
   useCrudActions({
     setSelectedRowData: setCurrData,
     selectedRowData: dataForDb,
-    viewTable: 'v_archaeological',
-    editTable: 'edit_archaeological'
+    viewTable: apiTable,
+    editTable: editTable
   });
-
-  useEffect(() => {
-    if (id){
-      const loadData = async () => {
-        try {
-          const getData = await makeRequest('get', `${apiTable}?entry_id=eq.${id}`, {}, {});
-          setCurrData(getData[0])
-        } catch (error) {
-          console.error('Could not load data for record:', error);
-        }
-      };
-      loadData();
-      setCurrEntryId(id);
-    } else if(currData){
-      navigate(currData.entry_id)
-    } else {
-      setTableOpen(true)
-    }
-  }, [id]);
-
-  const idCol = 'entry_id';
 
   const listColumns = [
     colDef.uuid,
@@ -177,31 +202,34 @@ const Archaeological = () => {
     colDef.placeName,
     colDef.dateStart,
     colDef.dateEnd,
-    colDef.indexTopics,
-    colDef.tags,
-    colDef.visitedBool,
-    colDef.completeBool,
   ];
+  if (false) {
+    listColumns.push(colDef.completeBool, colDef.visitedBool, colDef.indexTopics,
+    colDef.tags);
+  }
 
   return (
     <>
       <PageHeader
         IconComponent={ArchIcon}
         title="Archaeological Sources"
-        setTableOpen={setTableOpen}
         currData={currData}
       />
       <PageContent>
         <HalfPage>
-          <LeftHalf currData={currData} setCurrData={setCurrData} />
+          { editMode ? (
+            <LeftHalf currData={currData} setCurrData={setCurrData} />
+          ) : (
+            <ViewLeftHalf currData={currData} />
+          )}
         </HalfPage>
         <HalfPage>
-          <RightHalf currData={currData} setCurrData={setCurrData} />
+          <RightHalf currData={currData} setCurrData={setCurrData} userRole={userRole} />
         </HalfPage>
       </PageContent>
       <TableDrawer
         columns={listColumns}
-        listTable={'list_archaeological'}
+        listTable={listTable}
         idCol={idCol}
       />
       <EntryNavigator

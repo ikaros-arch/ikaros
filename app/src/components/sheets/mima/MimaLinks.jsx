@@ -4,7 +4,7 @@
 //
 //
 import React, { useState } from 'react';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -14,11 +14,11 @@ import Typography from '@mui/material/Typography';
 import Collapse from '@mui/material/Collapse';
 import Link from '@mui/material/Link';
 import IconButton from '@mui/material/IconButton';
-import AddCircleOutline from '@mui/icons-material/AddCircleOutline';
+import AddCircleOutline from '@mui/icons-material/AddCircleOutlined';
 import Edit from '@mui/icons-material/Edit';
 import Delete from '@mui/icons-material/Delete';
 import ExpandMore from '@mui/icons-material/ExpandMore';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { ScrollSheet } from 'components/layout/Sheets';
 
 const ResourceCard = ({ resourceType, link, index }) => {

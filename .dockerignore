@@ -1,0 +1,49 @@
+# Every service in docker-compose.yml builds with the repo root as context, so
+# without this file each build sent the whole checkout (wiki content, every
+# node_modules, .git, ...) to the builder and BuildKit kept copies of it.
+# The Dockerfiles only COPY from: app/, api/, mediaserver/, webhook/,
+# storage-api/, chatbot/, raster-ingest/, scripts/. Keep this list to things none of them need.
+
+# Version control and local tooling
+.git
+.github
+.claude
+.mcp.json
+**/.DS_Store
+
+# Secrets: the build gets its values through build args, never the file
+.env
+.env.*
+!.env.template
+
+# Dependencies and build output: images install their own. A host
+# node_modules copied over the image's (COPY api/ ./ runs after npm ci) would
+# also replace Linux binaries with whatever the host has.
+**/node_modules
+app/dist
+app/coverage
+**/.vitest
+api/tests
+mediaserver/tests
+
+# Python caches and virtualenvs
+**/__pycache__
+**/*.py[cod]
+**/.venv
+**/.pytest_cache
+
+# Not built into any image
+wiki/
+publication-extractor/
+app/ios/
+app/android/
+
+# Runtime data bind-mounted from the server checkout (docker-compose volumes):
+# never COPYed, and nginx-data/letsencrypt hold NPM's database and the TLS
+# private keys, which have no business in a build context.
+files/
+sql/
+pgadmin/
+geoserver/
+nginx-data/
+letsencrypt/

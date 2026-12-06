@@ -1,6 +1,6 @@
 import React from "react";
 import SvgIcon from '@mui/material/SvgIcon';
-import { 
+import {
   mdiScript,
   mdiBookshelf,
   mdiBank,
@@ -8,12 +8,16 @@ import {
   mdiSetAll,
   mdiSitemap,
   mdiPuzzle,
+  mdiTimerSand,
+  mdiAccountMultiple,
   mdiImageMultiple,
   mdiMap,
   mdiInformationVariant,
   mdiCog,
   mdiLayersTriple,
   mdiRhombusSplitOutline,
+  mdiVectorPolygon,
+  mdiBriefcase,
   mdiNotebookOutline,
   mdiViolin,
   mdiSack,
@@ -21,8 +25,13 @@ import {
   mdiClipboardTextSearch,
   mdiTapeMeasure,
   mdiClipboardEdit,
-  mdiTextBox,
-  mdiCrosshairsGps
+  mdiCommentText,
+  mdiCrosshairsGps,
+  mdiHeadLightbulb,
+  mdiChartBar,
+  mdiPackageVariantClosed,
+  mdiWarehouse,
+  mdiQrcodeScan,
 } from '@mdi/js';
 import { SiObsidian } from "react-icons/si";
 import {
@@ -45,6 +54,7 @@ import {
 } from "react-icons/fa6";
 import { MdShelves } from "react-icons/md";
 import { PiSubtractSquare } from "react-icons/pi";
+import { LuAmphora } from "react-icons/lu";
 import BiotechIcon from '@mui/icons-material/Biotech';
 
 function LocalIcon({ size = 24, path }) {
@@ -81,6 +91,14 @@ export function TrenchIcon({ size }) {
   return <LocalIcon size={size} path={mdiRhombusSplitOutline} />;
 }
 
+export function AreaIcon({ size }) {
+  return <LocalIcon size={size} path={mdiVectorPolygon} />;
+}
+
+export function ProjectIcon({ size }) {
+  return <LocalIcon size={size} path={mdiBriefcase} />;
+}
+
 export function DocumentaryIcon({ size }) {
   return <LocalIcon size={size} path={mdiScript} />;
 }
@@ -105,8 +123,20 @@ export function TermIcon({ size }) {
   return <LocalIcon size={size} path={mdiPuzzle} />;
 }
 
+export function ChronologyIcon({ size }) {
+  return <LocalIcon size={size} path={mdiTimerSand} />;
+}
+
+export function ActorIcon({ size }) {
+  return <LocalIcon size={size} path={mdiAccountMultiple} />;
+}
+
 export function MediaIcon({ size }) {
   return <LocalIcon size={size} path={mdiImageMultiple} />;
+}
+
+export function ChartsIcon({ size }) {
+  return <LocalIcon size={size} path={mdiChartBar} />;
 }
 
 export function MapIcon({ size }) {
@@ -115,6 +145,21 @@ export function MapIcon({ size }) {
 
 export function ApothikiIcon({ size }) {
   return <MdShelves size={size} />;
+}
+
+/** The apothiki bag check (scanning check-in). */
+export function CheckInIcon({ size }) {
+  return <LocalIcon size={size} path={mdiQrcodeScan} />;
+}
+
+/** An apothiki crate. */
+export function CrateIcon({ size }) {
+  return <LocalIcon size={size} path={mdiPackageVariantClosed} />;
+}
+
+/** An apothiki storage location (building, room or stack). */
+export function StoreLocationIcon({ size }) {
+  return <LocalIcon size={size} path={mdiWarehouse} />;
 }
 
 export function AnalysisIcon({ size }) {
@@ -143,6 +188,10 @@ export function TopoIcon({ size }) {
 
 export function BagIcon({ size }) {
   return <LocalIcon size={size} path={mdiSack} />;
+}
+
+export function VesselIcon({ size }) {
+  return <LuAmphora size={size} />;
 }
 
 export function PotteryIcon({ size }) {
@@ -253,5 +302,9 @@ export function ContextInfoIcon({ size }) {
 }
 
 export function DescriptionIcon({ size }) {
-  return <LocalIcon size={size} path={mdiTextBox} />;
+  return <LocalIcon size={size} path={mdiCommentText} />;
+}
+
+export function InterpretationIcon({ size }) {
+  return <LocalIcon size={size} path={mdiHeadLightbulb} />;
 }

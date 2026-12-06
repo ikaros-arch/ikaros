@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { ScrollSheet } from "components/layout/Sheets";
 
 function Tdhop() {
@@ -49,7 +49,7 @@ function Tdhop() {
   }, [containerRef.current, viewerContent]);
 
   return (
-    <ScrollSheet id="3d" >
+    <ScrollSheet id="threed" >
       {/* Other content in your component */}
       <div ref={containerRef} />  {/* Container element for the portal */}
     </ScrollSheet>

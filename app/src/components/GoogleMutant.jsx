@@ -1,7 +1,6 @@
-import React, { useEffect } from 'react';
-import L from 'leaflet';
+import { useEffect } from 'react';
 import { useMap } from 'react-leaflet';
-import 'leaflet.gridlayer.googlemutant';
+import GoogleMutant from 'leaflet.gridlayer.googlemutant';
 
 const GoogleMutantLayer = ({ type = 'satellite' }) => {
   const map = useMap();
@@ -9,8 +8,11 @@ const GoogleMutantLayer = ({ type = 'satellite' }) => {
   useEffect(() => {
     if (!map) return;
 
-    // Create GoogleMutant layer
-    const googleLayer = L.gridLayer.googleMutant({
+    // Create GoogleMutant layer. Instantiate the class directly instead of
+    // relying on the global `L.gridLayer.googleMutant` factory, which the
+    // plugin only registers when a global Leaflet (`window.L`) exists — not
+    // the case in a bundled app.
+    const googleLayer = new GoogleMutant({
       type: type, // Possible types: roadmap, satellite, hybrid, terrain
     });
 

@@ -42,7 +42,9 @@ import traverse from '@babel/traverse';
 
 const srcDir = path.resolve(__dirname, '../../src');
 
-describe('Component Prop Validation', () => {
+// Scans the whole source tree: on a cold run (first run after an install) that
+// can exceed the 5 s default test timeout, so this suite gets 30 s.
+describe('Component Prop Validation', { timeout: 30_000 }, () => {
   it.skip('all components should validate their props', () => {
     const componentsWithoutPropValidation = findComponentsWithoutPropValidation();
     

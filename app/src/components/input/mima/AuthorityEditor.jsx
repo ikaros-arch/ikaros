@@ -11,23 +11,23 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 import DeleteIcon from '@mui/icons-material/Delete';
 import LaunchIcon from '@mui/icons-material/Launch';
 import AddLocationAltIcon from '@mui/icons-material/AddLocationAlt';
 import CircularProgress from '@mui/material/CircularProgress';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { 
   handleArrayChange,
 } from 'helpers/buttonActions';
 
 const matchOptions = [
-  {value:'skos:narrowMatch',label: 'Is narrower match'}, 
-  {value:'skos:broadMatch',label: 'Is broader match'}, 
-  {value:'skos:relatedMatch',label: 'Is related'}, 
-  {value:'skos:exactMatch',label: 'Is exact match '}, 
-  {value:'skos:closeMatch',label: 'Is close match'}
+  {value: 'skos:narrowMatch', label: 'Is narrower match'},
+  {value: 'skos:broadMatch', label: 'Is broader match'},
+  {value: 'skos:relatedMatch', label: 'Is related'},
+  {value: 'skos:exactMatch', label: 'Is exact match'},
+  {value: 'skos:closeMatch', label: 'Is close match'}
 ];
 
 
@@ -52,7 +52,6 @@ const isUriValid = async (uri) => {
     if (!config || !identifier) {
       console.log(authoritiesConfig)
       console.log(authorityType)
-
       // Handle error: either authority type or identifier is missing/invalid
       console.error("Invalid authority type or missing identifier.");
       return;
@@ -76,7 +75,7 @@ const isUriValid = async (uri) => {
 
       // Use the mapper function to extract relevant fields from the JSON response
       const data = config.mapper(json);
-      console.log('Mapped data: ', data)
+      // console.log('Mapped data: ', data)
 
       // Set the new authority data using the extracted fields
       setAuthorities(prevAuthorities => ({
@@ -100,8 +99,7 @@ const isUriValid = async (uri) => {
 
 export const TermAuthorityEditor = ({ currData, setCurrData }) => {
   const authorityOptions = ['Getty AAT','Trismegistos', 'iDAI Thesauri', 'Other'];
-  const domain = useStore(state => state.env.domainName);
-  const geonamesApiKey = useStore(state => state.env.geonamesApiKey);
+  const domain = useStore(state => state.env.domainName);  
   const [authorities, setAuthorities] = useState(currData.authorities || {});
   const [authorityType, setAuthorityType] = useState('');
   const [mappingRelation, setMappingRelation] = useState('');
@@ -109,8 +107,37 @@ export const TermAuthorityEditor = ({ currData, setCurrData }) => {
   const [validityState, setValidityState] = useState({});
 
   useEffect(() => {
-    setAuthorities(currData.authorities || {})
-  }, [currData.uuid]);
+    setAuthorities(currData?.authorities || {})
+  }, [currData?.uuid]);
+
+  if (!setCurrData) {
+    return (
+      <List>
+        {Object.entries(authorities).map(([type, authorityData]) => {
+          const { 'dc:identifier': url, id, title } = authorityData; // Destructure the necessary data
+          return (
+            <React.Fragment key={type}>
+            <ListItem secondaryAction={
+              <IconButton
+                aria-label="Open in new tab"
+                onClick={() => window.open(url, '_blank')}
+                edge="end"
+              >
+                <LaunchIcon />
+              </IconButton>
+            }>
+              <Typography variant="subtitle1" >{type}</Typography>
+              {id && 
+                <Typography variant="body2" >: {id} ({title})</Typography>
+              }
+            </ListItem>
+            <Divider variant="middle" component="li" />
+            </React.Fragment>
+          );
+        })}
+      </List>
+    );
+  }
 
   useEffect(() => {
     // Check the validity of all URIs
@@ -174,10 +201,11 @@ export const TermAuthorityEditor = ({ currData, setCurrData }) => {
     handleArrayChange(authorities, 'authority', currData, setCurrData)
   }, [authorities]);
 
-
   return (
     <Paper>
-      <Grid container spacing={1} padding={1} >
+      <Grid container spacing={1} sx={{
+        padding: 1
+      }} >
         <Grid size={{ xs: 12 }}>
           <FormControl fullWidth>
             <Select
@@ -209,14 +237,14 @@ export const TermAuthorityEditor = ({ currData, setCurrData }) => {
             : authorityType === 'GeoNames'
               ? <GeonamesSearch setIdentifier={setIdentifier} /> 
               : authorityType === 'Epigraphic Database Heidelberg'
-                ? <HeidelbergSearch setIdentifier={setIdentifier} />              
+                ? <HeidelbergSearch setIdentifier={setIdentifier} />
                 : authorityType
-                  ?         
+                  ?
                     <Typography variant="subtitle1" >
                       No api found for {authorityType}.
                     </Typography>
                   : ''
-        }      
+        }
         </Grid>
         <Grid size={{ xs: 6, md: 4 }}>
           <FormControl fullWidth>
@@ -235,19 +263,21 @@ export const TermAuthorityEditor = ({ currData, setCurrData }) => {
             </Select>
           </FormControl>
         </Grid>
-        <Grid size={{ xs: 12 }} padding={1}>
+        <Grid size={{ xs: 12 }} sx={{
+          padding: 1
+        }}>
           <Button variant="contained" disabled={!authorityType || !identifier} onClick={() => handleAddAuthority(authoritiesConfig, identifier, setIdentifier, setAuthorities, authorityType, setAuthorityType, mappingRelation)}>
             Add Authority
           </Button>
         </Grid>
-        <Grid size={{ xs: 12 }}>      
+        <Grid size={{ xs: 12 }}>
           <List>
             {Object.entries(authorities).map(([type, authorityData]) => {
               const { 'dc:identifier': url, id, title } = authorityData; // Destructure the necessary data
 
               return (
-                <>
-                <ListItem key={type} secondaryAction={
+                <React.Fragment key={type}>
+                <ListItem secondaryAction={
                   <>
                     <IconButton
                       aria-label="Open in new tab"
@@ -255,7 +285,7 @@ export const TermAuthorityEditor = ({ currData, setCurrData }) => {
                       edge="end"
                     >
                       <LaunchIcon />
-                    </IconButton>                  
+                    </IconButton>
                     <IconButton edge="end" aria-label="delete" onClick={() => handleDeleteAuthority(type, authorities, setAuthorities)}>
                       <DeleteIcon />
                     </IconButton>
@@ -265,38 +295,67 @@ export const TermAuthorityEditor = ({ currData, setCurrData }) => {
                   {validityState[type] === 'loading' && <CircularProgress size={20} />}
                   {validityState[type] === 'valid' && <CheckCircleIcon color="success" />}
                   {validityState[type] === 'invalid' && <ErrorIcon color="error" />}   
-                */}              
+                */}
                   <Typography variant="subtitle1" >{type}
 
                   </Typography>
                   {id && 
                     <Typography variant="body2" >: {id} ({title})</Typography>
-                  }     
+                  }
                 </ListItem>
                 <Divider variant="middle" component="li" />
-                </>
+                </React.Fragment>
               );
             })}
           </List>
         </Grid>
 
-    </Grid>      
-  </Paper>  
+    </Grid>
+    </Paper>
   );
 };
 
 export const PlaceAuthorityEditor = ({ currData, setCurrData }) => {
   const authorityOptions = ['GeoNames', 'Pleiades', 'Trismegistos', 'iDAI Gazetteer', 'Epigraphic Database Heidelberg', 'Other'];
   const domain = useStore(state => state.env.domainName);
-  const [authorities, setAuthorities] = useState(currData.authorities || {});
+  const [authorities, setAuthorities] = useState(currData?.authorities || {});
   const [authorityType, setAuthorityType] = useState('');
   const [mappingRelation, setMappingRelation] = useState('');  
   const [identifier, setIdentifier] = useState('');
   const [validityState, setValidityState] = useState({});
 
   useEffect(() => {
-    setAuthorities(currData.authorities || {})
-  }, [currData.uuid]);
+    setAuthorities(currData?.authorities || {})
+  }, [currData?.uuid]);
+
+  if (!setCurrData) {
+    return (
+      <List>
+        {Object.entries(authorities).map(([type, authorityData]) => {
+          const { 'dc:identifier': url, id, 'matchType': mappingRelation } = authorityData; // Destructure the necessary data
+          return (
+            <React.Fragment key={type}>
+              <ListItem secondaryAction={
+                <IconButton
+                  aria-label="Open in new tab"
+                  onClick={() => window.open(url, '_blank')}
+                  edge="end"
+                >
+                  <LaunchIcon />
+                </IconButton>
+              }>
+                <Typography variant="subtitle1" >{type}</Typography>
+                {id && 
+                  <Typography variant="body2" >: {id} ({mappingRelation})</Typography>
+                }
+              </ListItem>
+              <Divider variant="middle" component="li" />
+            </React.Fragment>
+          );
+        })}
+      </List>
+    );
+  }
 
   useEffect(() => {
     // Check the validity of all URIs
@@ -324,7 +383,7 @@ export const PlaceAuthorityEditor = ({ currData, setCurrData }) => {
   const authoritiesConfig = {
     GeoNames: {
       uriPrefix: 'http://sws.geonames.org/',
-      endpoint: (identifier) => `https://secure.geonames.org/getJSON?geonameId=${identifier}&username=${geonamesApiKey}&style=short`,
+      endpoint: (identifier) => `https://secure.geonames.org/getJSON?geonameId=${identifier}&username=ikaros_mima&style=short`,
       mapper: (json) => {
         // Extract and return relevant fields from the GeoNames JSON response
         return {
@@ -346,12 +405,12 @@ export const PlaceAuthorityEditor = ({ currData, setCurrData }) => {
         // Extract and return relevant fields from the Pleiades JSON response
         return {
           'dc:title': json.title,
-          'placeTypes': json.placeTypes,          
+          'placeTypes': json.placeTypes,
           'dc:description': json.description,
           "geometry": {
             "type": "Point",
             "coordinates": json.reprPoint
-          },          
+          },
         };
       }
     },
@@ -364,7 +423,6 @@ export const PlaceAuthorityEditor = ({ currData, setCurrData }) => {
           'dc:title': json.title,
           'placeTypes': [json.Type],
           'geometry': json.geometry
-
         };
       }
     },
@@ -374,15 +432,15 @@ export const PlaceAuthorityEditor = ({ currData, setCurrData }) => {
       mapper: (json) => {
         return {
           'dc:title': json.prefName.title,
-          'placeTypes': json.types,          
+          'placeTypes': json.types,
           'dc:description': json.description,
           "geometry": {
             "type": "Point",
             "coordinates": json.coordinates ? json.coordinates : json.prefLocation ? json.prefLocation.coordinates : [0, 0]
-          },          
+          },
         };
       }
-    },    
+    },
     'Epigraphic Database Heidelberg': {
       uriPrefix: 'https://edh.ub.uni-heidelberg.de/edh/geographie/',
       endpoint: (identifier) => `https://edh.ub.uni-heidelberg.de/edh/geographie/${identifier}/json`,
@@ -410,6 +468,7 @@ export const PlaceAuthorityEditor = ({ currData, setCurrData }) => {
 
   useEffect(() => {
     handleArrayChange(authorities, 'authorities', currData, setCurrData)
+    console.log('Authorities updated: ', authorities);
   }, [authorities]);
 
   const addGeometry = (geometry) => {
@@ -423,7 +482,9 @@ export const PlaceAuthorityEditor = ({ currData, setCurrData }) => {
 
   return (
     <Paper>
-      <Grid container spacing={1} padding={2} >
+      <Grid container spacing={1} sx={{
+        padding: 2
+      }} >
         <Grid size={{ xs: 12 }}>
           <FormControl fullWidth>
             <Select
@@ -476,28 +537,29 @@ export const PlaceAuthorityEditor = ({ currData, setCurrData }) => {
               ))}
             </Select>
           </FormControl>
-        </Grid>                          
-        <Grid size={{ xs: 12 }} padding={1}>
+        </Grid>
+        <Grid size={{ xs: 12 }} sx={{
+          padding: 1
+        }}>
           <Button variant="contained" disabled={!authorityType || !identifier} onClick={() => handleAddAuthority(authoritiesConfig, identifier, setIdentifier, setAuthorities, authorityType, setAuthorityType, mappingRelation)}>
             Add Authority
           </Button>
         </Grid>
-        <Grid size={{ xs: 12 }}>      
+        <Grid size={{ xs: 12 }}>
           <List>
             {Object.entries(authorities).map(([type, authorityData]) => {
-              const { 'dc:identifier': url, id, geometry, mappingRelation } = authorityData; // Destructure the necessary data
-
+              const { 'dc:identifier': url, id, geometry, 'matchType': mappingRelation } = authorityData; // Destructure the necessary data
               return (
-                <>
-                <ListItem key={type} secondaryAction={
-                  <>
+                <React.Fragment key={type}>
+                  <ListItem secondaryAction={
+                    <>
                       <IconButton
                         aria-label="Open in new tab"
                         onClick={() => window.open(url, '_blank')}
                         edge="end"
                       >
                         <LaunchIcon />
-                      </IconButton>                  
+                      </IconButton>
                       <IconButton
                         aria-label="Extract geometry"
                         onClick={() => addGeometry(geometry)}
@@ -505,32 +567,29 @@ export const PlaceAuthorityEditor = ({ currData, setCurrData }) => {
                       >
                         <AddLocationAltIcon />
                       </IconButton>
-                    <IconButton edge="end" aria-label="delete" onClick={() => handleDeleteAuthority(type, authorities, setAuthorities)}>
-                      <DeleteIcon />
-                    </IconButton>
-                  </>
-                }>
-                { /*  
-                  {validityState[type] === 'loading' && <CircularProgress size={20} />}
-                  {validityState[type] === 'valid' && <CheckCircleIcon color="success" />}
-                  {validityState[type] === 'invalid' && <ErrorIcon color="error" />}   
-                */}              
-                  <Typography variant="subtitle1" >{type}
-
-                  </Typography>
-                  {id && 
-                    <Typography variant="body2" >: {id} ({mappingRelation})</Typography>
-                  }     
-                </ListItem>
-                <Divider variant="middle" component="li" />
-                </>
+                      <IconButton edge="end" aria-label="delete" onClick={() => handleDeleteAuthority(type, authorities, setAuthorities)}>
+                        <DeleteIcon />
+                      </IconButton>
+                    </>
+                  }>
+                  { /*
+                    {validityState[type] === 'loading' && <CircularProgress size={20} />}
+                    {validityState[type] === 'valid' && <CheckCircleIcon color="success" />}
+                    {validityState[type] === 'invalid' && <ErrorIcon color="error" />}   
+                  */}
+                    <Typography variant="subtitle1" >{type}</Typography>
+                    {id &&
+                      <Typography variant="body2" >: {id} ({mappingRelation})</Typography>
+                    }
+                  </ListItem>
+                  <Divider variant="middle" component="li" />
+                </React.Fragment>
               );
             })}
           </List>
         </Grid>
-
-    </Grid>      
-  </Paper>  
+    </Grid>
+    </Paper>
   );
 };
 
@@ -597,14 +656,18 @@ const PleiadesSearch = ({ setIdentifier }) => {
         <TextField
           {...params}
           label="Search Pleiades..."
-          InputProps={{
-            ...params.InputProps,
-            endAdornment: (
-              <React.Fragment>
-                {loading ? <CircularProgress color="inherit" size={20} /> : null}
-                {params.InputProps.endAdornment}
-              </React.Fragment>
-            ),
+          slotProps={{
+            ...params.slotProps,
+
+            input: {
+              ...params.slotProps.input,
+              endAdornment: (
+                <React.Fragment>
+                  {loading ? <CircularProgress color="inherit" size={20} /> : null}
+                  {params.slotProps.input.endAdornment}
+                </React.Fragment>
+              ),
+            }
           }}
         />
       )}
@@ -665,14 +728,18 @@ const HeidelbergSearch = ({ setIdentifier }) => {
         <TextField
           {...params}
           label="Search EDH..."
-          InputProps={{
-            ...params.InputProps,
-            endAdornment: (
-              <React.Fragment>
-                {loading ? <CircularProgress color="inherit" size={20} /> : null}
-                {params.InputProps.endAdornment}
-              </React.Fragment>
-            ),
+          slotProps={{
+            ...params.slotProps,
+
+            input: {
+              ...params.slotProps.input,
+              endAdornment: (
+                <React.Fragment>
+                  {loading ? <CircularProgress color="inherit" size={20} /> : null}
+                  {params.slotProps.input.endAdornment}
+                </React.Fragment>
+              ),
+            }
           }}
         />
       )}
@@ -694,7 +761,7 @@ const GeonamesSearch = ({ setIdentifier }) => {
   const fetchSearchResults = useCallback(debounce((searchText) => {
     if (searchText.length >= 3) {
       setLoading(true);
-      fetch(`https://secure.geonames.org/searchJSON?q=${searchText}&maxRows=10&username=${geonamesApiKey}&style=short`)
+      fetch(`https://secure.geonames.org/searchJSON?q=${searchText}&maxRows=10&username=ikaros_mima&style=short`)
         .then(response => response.json())
         .then(data => {
           setSearchOptions(data.geonames);
@@ -734,14 +801,18 @@ const GeonamesSearch = ({ setIdentifier }) => {
         <TextField
           {...params}
           label="Search GeoNames..."
-          InputProps={{
-            ...params.InputProps,
-            endAdornment: (
-              <React.Fragment>
-                {loading ? <CircularProgress color="inherit" size={20} /> : null}
-                {params.InputProps.endAdornment}
-              </React.Fragment>
-            ),
+          slotProps={{
+            ...params.slotProps,
+
+            input: {
+              ...params.slotProps.input,
+              endAdornment: (
+                <React.Fragment>
+                  {loading ? <CircularProgress color="inherit" size={20} /> : null}
+                  {params.slotProps.input.endAdornment}
+                </React.Fragment>
+              ),
+            }
           }}
         />
       )}
@@ -807,14 +878,18 @@ const DaiSearch = ({ setIdentifier }) => {
         <TextField
           {...params}
           label="Search iDAI Gazetteer..."
-          InputProps={{
-            ...params.InputProps,
-            endAdornment: (
-              <React.Fragment>
-                {loading ? <CircularProgress color="inherit" size={20} /> : null}
-                {params.InputProps.endAdornment}
-              </React.Fragment>
-            ),
+          slotProps={{
+            ...params.slotProps,
+
+            input: {
+              ...params.slotProps.input,
+              endAdornment: (
+                <React.Fragment>
+                  {loading ? <CircularProgress color="inherit" size={20} /> : null}
+                  {params.slotProps.input.endAdornment}
+                </React.Fragment>
+              ),
+            }
           }}
         />
       )}

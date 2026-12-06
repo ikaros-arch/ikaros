@@ -18,6 +18,14 @@ vi.mock('helpers/transformers', () => ({
   formatToPostgresDateRange: vi.fn((dateRange) => `[${dateRange[0]},${dateRange[1]}]`)
 }));
 
+// goToRecord branches on the active modules; the prefix-based routing
+// (Documentary/Literary/…) only applies when the "mima" module is active.
+vi.mock('@/stores/store', () => ({
+  useStore: {
+    getState: () => ({ modules: ['mima'] }),
+  },
+}));
+
 describe('buttonActions', () => {
   describe('handlePress', () => {
     it('should call navigate with the target', () => {
@@ -290,7 +298,7 @@ describe('buttonActions', () => {
     it('should navigate directly to ID for other formats', () => {
       const navigate = vi.fn();
       goToRecord(navigate, 'X345');
-      expect(navigate).toHaveBeenCalledWith('X345');
+      expect(navigate).toHaveBeenCalledWith('./X345');
     });
   });
 });

@@ -1,21 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { useDataLoader } from 'hooks/useDataLoader';
 import useCrudActions from 'hooks/useCrudActions';
+import { useMenuAccess } from 'hooks/useMenuAccess';
 import { 
   TopoFields, 
   InventoryFields,
 } from 'components/input/excavation/TopoFields';
 import TableDrawer from 'components/layout/TableDrawer';
-import { standardColDef, linkColDef, colDef } from 'helpers/tableRenders';
+import { standardColDef, linkColDef, colDef } from '@/helpers/renderers';
 import { SelectTable, ViewTable } from 'components/layout/Table';
 import PageHeader from 'components/layout/PageHeader';
 import { menuDefs } from 'components/layout/NavMenu';
 import { EditMap, OverviewMap } from 'components/sheets/excavation/Map';
 import { Images } from 'components/sheets/mima/MimaResources';
-import { PageContent, HalfPage, LeftStack, DataEntry, RightStack, OverviewSheet, ScrollSheet } from "components/layout/Sheets";
+import { PageContent, HalfPage, LazySheet, LeftStack, DataEntry, RightStack, OverviewSheet, ScrollSheet } from "components/layout/Sheets";
 import { TopoIcon } from 'components/LocalIcons';
 
 const apiTable = 'edit_topo'
@@ -40,10 +41,10 @@ const overviewColumns = [
   standardColDef('trench', 'Trench', 2),
 ];
 
-const LeftHalf = ({ currData, setCurrData }) => {
+const LeftHalf = ({ currData, setCurrData, readOnly }) => {
 
   return (
-    <LeftStack currData={currData} >
+    <LeftStack currData={currData} readOnly={readOnly} >
       <DataEntry id="contextinfo" >
         <InventoryFields currData={currData} setCurrData={setCurrData} />
         <TopoFields currData={currData} setCurrData={setCurrData} />
@@ -76,35 +77,39 @@ const RightHalf = ({ currData, setCurrData }) => {
         staticTable={staticTable}
         parent={'topo'}
       />
-      <ScrollSheet id="table">
-        <ViewTable
-        columns={overviewColumns}
-        listTable={listTable}
-        loading={loading}
-        setLoading={setLoading}
+      <LazySheet id="table">
+        <ScrollSheet id="table">
+          <ViewTable
+          columns={overviewColumns}
+          listTable={listTable}
+          loading={loading}
+          setLoading={setLoading}
+          />
+        </ScrollSheet>
+      </LazySheet>
+      <LazySheet id="images">
+        <Images
+          parent={'topo'}
         />
-      </ScrollSheet>
-      <Images
-        parent={'topo'}
-      />
+      </LazySheet>
     </RightStack>
   );
 };
 
 const Topo = () => {
-  let { id } = useParams(); // Grabs the uuid from the URL  
-  console.log("Render Topo")
-  const setTableOpen = useStore(state => state.setTableOpen);
+  let { id } = useParams(); // Grabs the uuid from the URL
+  console.log("Render Topo");
   const currData = useStore(state => state.currTopo);
   const setCurrData = useStore(state => state.setCurrTopo);
   const setCurrUuid = useStore(state => state.setCurrUuid);
 
   const { loadCurrData } = useDataLoader();
+  const { canEdit } = useMenuAccess('topo');
   useCrudActions({
     setSelectedRowData: setCurrData,
     selectedRowData: currData,
     viewTable: 'edit_topo',  
-    editTable: 'edit_topo'
+    editTable: canEdit ? 'edit_topo' : undefined
   });
 
   //Preparing object for writing to database
@@ -124,12 +129,13 @@ const Topo = () => {
       <PageHeader
         IconComponent={TopoIcon}
         title="Topo Data"
-        setTableOpen={setTableOpen}
+        currData={currData}
+        listTable={listTable}
       />
       <PageContent>
         <HalfPage>
           { id ?
-          <LeftHalf currData={currData} setCurrData={setCurrData} />
+          <LeftHalf currData={currData} setCurrData={canEdit ? setCurrData : undefined} readOnly={!canEdit} />
             :
             <OverviewSheet>
               <ViewTable
@@ -140,7 +146,7 @@ const Topo = () => {
           }
         </HalfPage>
         <HalfPage>
-          <RightHalf currData={currData} setCurrData={setCurrData} />
+          <RightHalf currData={currData} setCurrData={canEdit ? setCurrData : undefined} />
         </HalfPage>
       </PageContent>
       <TableDrawer 

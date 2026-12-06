@@ -1,58 +1,66 @@
 import React from 'react';
 import { menuDefs } from 'components/layout/NavMenu';
-import { RightStack, ScrollSheet } from 'components/layout/Sheets';
-import { EditMap } from 'components/sheets/excavation/Map';
-import MapComponent from 'components/sheets/excavation/MapTest';
+import { RightStack, ScrollSheet, LazySheet } from 'components/layout/Sheets';
+import RelatedContextMap from 'components/sheets/excavation/map/RelatedContextMap';
 import { Bibliography } from 'components/sheets/mima/MimaBibliography';
-import { Threed } from 'components/sheets/mima/Mima3d';
-import { Images } from 'components/sheets/mima/MimaResources';
-import { EditRelationships } from "components/sheets/excavation/Relationships";
-import Audit from 'components/sheets/mima/MimaAudit';
+import { BagPhotos } from 'components/sheets/excavation/Media';
+import { ViewRelationships } from "components/sheets/excavation/Relationships";
+import Audit from 'components/sheets/excavation/Audit';
+import ItemStorage, { useStorageMenu } from 'components/sheets/excavation/apothiki/ItemStorage';
+import { SherdEditTable } from '@/components/sheets/excavation/bag/EditTables';
+import { useMenuAccess } from 'hooks/useMenuAccess';
 
 const RightBag = ({ currData, setCurrData }) => {
-  const staticTable = 'list_trenches';
+  const { canEdit } = useMenuAccess('bag', currData);
+  const storageMenu = useStorageMenu();
 
   const rightMenuItems = [
-    menuDefs.map,
-    menuDefs.maptest,
     menuDefs.table,
+    menuDefs.map,
     menuDefs.rel,
     menuDefs.images,
     menuDefs.biblio,
+    ...storageMenu,
     menuDefs.audit,
-    menuDefs.threed,
   ];
 
   return (
-    <RightStack currData={currData} menuItems={rightMenuItems} >
-      <EditMap 
-        currData={currData}
-        setCurrData={setCurrData}
-        staticTable={staticTable}
-        parent={'bag'}
-      />
-      <MapComponent />
+    <RightStack currData={currData} menuItems={rightMenuItems} readOnly={!canEdit} >
+      <SherdEditTable />
+      
+      <LazySheet id="map">
+        <RelatedContextMap currData={currData} />
+      </LazySheet>
       <ScrollSheet id="table">
       </ScrollSheet>
-      <EditRelationships
-        currData={currData}
-        parent={'bag'}
-      />
-      <Images
-        parent={'bag'}
-      />
-      <Bibliography
-        currData={currData}
-        setCurrData={setCurrData}
-        parent={'bag'}
-      />
-      <Audit
-        parent={'bag'}
-      />
-      <Threed
-        currData={currData}
-        parent={'bag'}
-      />
+      <LazySheet id="rel">
+        <ViewRelationships
+          currData={currData}
+          parent={'bag'}
+        />
+      </LazySheet>
+      <LazySheet id="images">
+        <BagPhotos
+          parent={'bag'}
+        />
+      </LazySheet>
+      <LazySheet id="biblio">
+        <Bibliography
+          currData={currData}
+          setCurrData={setCurrData}
+          parent={'bag'}
+        />
+      </LazySheet>
+      {storageMenu.length > 0 && (
+        <LazySheet id="storage">
+          <ItemStorage currData={currData} kind="bag" />
+        </LazySheet>
+      )}
+      <LazySheet id="audit">
+        <Audit
+          parent={'bag'}
+        />
+      </LazySheet>
     </RightStack>
   );
 };

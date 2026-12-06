@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import L from "leaflet";
 import "@geoman-io/leaflet-geoman-free";
-import 'leaflet.gridlayer.googlemutant';
 import useCrudActions from '@/hooks/useCrudActions';
-import 'leaflet.locatecontrol'
+import { LocateControl } from 'leaflet.locatecontrol'
 
 import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
@@ -168,11 +167,6 @@ const SurveyGeometry = ({ parent }) => {
     }
   }
 
-  const GoogleSat = L.gridLayer.googleMutant({
-    type: "satellite", // valid values are 'roadmap', 'satellite', 'terrain' and 'hybrid'
-  });
-
-
   const EsriSatBasemap = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
   attribution: 'Map data © Esri',
   });
@@ -184,7 +178,6 @@ const SurveyGeometry = ({ parent }) => {
   });  
 
   const baseMaps = {
-      "Google Sat": GoogleSat,
       "Esri Sat": EsriSatBasemap,
       "Esri Topo": EsriTopoBasemap,
       "Esri Shade": EsriHillshadeBasemap
@@ -256,7 +249,7 @@ const SurveyGeometry = ({ parent }) => {
         zoom: 12,
         maxZoom: 20,
         layers: [
-          GoogleSat
+          EsriSatBasemap
         ],
       });
 
@@ -297,7 +290,8 @@ const SurveyGeometry = ({ parent }) => {
       });
 
       L.control.layers(baseMaps).addTo(mapRef.current);
-      L.control.locate({
+      // The ESM build registers no L.control.locate factory; use the class.
+      new LocateControl({
         position: "topright"
       }).addTo(mapRef.current);
 

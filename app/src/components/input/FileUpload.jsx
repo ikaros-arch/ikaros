@@ -2,15 +2,15 @@ import React, { useState, useCallback  } from 'react';
 import { useDropzone } from 'react-dropzone';
 import Typography from '@mui/material/Typography';
 import { v4 as uuidv4 } from 'uuid';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import CircularProgress from '@mui/material/CircularProgress';
 import axios from 'axios';
 
 
 const UploadForm = ({ currData, setCurrData }) => {
   const [loading, setLoading] = useState(false);
-  const mediaTypes = useStore(state => state.mediaTypes);  
-  const domain = useStore(state => state.env.domainName);  
+  const mediaTypes = useStore(state => state.mediaTypes);
+  const domain = useStore(state => state.env.domainName);
   const setSnackbarOpen = useStore(state => state.setSnackbarOpen);
   const setSnackbarData = useStore(state => state.setSnackbarData);
 
@@ -30,7 +30,7 @@ const UploadForm = ({ currData, setCurrData }) => {
     if(!newUuid) {
       newUuid = uuidv4();
     }
-    
+
     // Find the label for the corresponding media_type UUID
     const mediaTypeLabel = mediaTypes.find(type => type.uuid === currData?.media_type)?.label;
 
@@ -43,7 +43,7 @@ const UploadForm = ({ currData, setCurrData }) => {
     formData.append('description', currData?.description);
     formData.append('parent_type', currData?.parent_type);
     formData.append('parent', currData?.parent);
-    
+
     // Post the form data to the server endpoint
     axios.post(`https://${domain}/upload/`, formData, {
       headers: {
@@ -54,7 +54,7 @@ const UploadForm = ({ currData, setCurrData }) => {
       console.log('File uploaded successfully');
       console.log(response);
       if (response?.data?.file_path){
-        setCurrData({ 
+        setCurrData({
           ...currData,
           'uuid': newUuid,
           'url': `${response.data.file_path}`,
@@ -65,9 +65,9 @@ const UploadForm = ({ currData, setCurrData }) => {
         "actionType": "upload",
         "messageType": "success",
         "messageText": `${response.data.message} ${response.data.file_originalname} --> ${response.data.file_filename}`
-      });      
+      });
       setLoading(false);
-      setSnackbarOpen(true)  
+      setSnackbarOpen(true)
     })
     .catch(error => {
       console.error('Error uploading file', error);
@@ -77,7 +77,7 @@ const UploadForm = ({ currData, setCurrData }) => {
         "messageText": `Upload failed: ${error}`
       });
       setLoading(false);
-      setSnackbarOpen(true)  
+      setSnackbarOpen(true)
     });
   }, [currData]);
 
@@ -90,10 +90,10 @@ const UploadForm = ({ currData, setCurrData }) => {
         "image/*": [".png", ".gif", ".jpeg", ".jpg"],
         "application/pdf": [".pdf"]
         // Add nxz and nxs file types
-      },       
+      },
   });
 
-  if (loading)  {
+  if (loading) {
     return <CircularProgress />;
   }
   if (!currData?.media_type) {

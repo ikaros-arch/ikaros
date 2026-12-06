@@ -1,31 +1,39 @@
 import React, { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import Typography from '@mui/material/Typography';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
+import { useDataLoader } from 'hooks/useDataLoader';
 import useCrudActions from '@/hooks/useCrudActions';
-import { TermFields } from 'components/input/VocabFields';
+import { TermFields } from '@/components/input/mima/VocabFields';
 import RecordsTable from 'components/VocabRecords';
 import Audit from 'components/sheets/mima/MimaAudit';
-import { HalfPage, LeftStack, ScrollSheet } from 'components/layout/Sheets';
-import { NavRight, menuDefs } from 'components/layout/NavMenu';
+import { HalfPage, LeftStack, RightStack, ViewStack, ScrollSheet, DataEntry, DataView, } from 'components/layout/Sheets';
+import { menuDefs } from 'components/layout/NavMenu';
 import { SearchTable } from 'components/layout/Table';
-import { colDef, standardColDef } from 'helpers/tableRenders';
-import { makeRequest } from 'services/query';
+import { colDef, standardColDef } from '@/helpers/renderers';
 
 
 const LeftHalf = ({ currData, setCurrData }) => {
   return (
-    <HalfPage>
-      <Typography variant="h6" >
-          Terms
-      </Typography>
-      <LeftStack currData={currData} >
-        <TermFields 
-          currData={currData} 
-          setCurrData={setCurrData} 
+    <LeftStack currData={currData}>
+      <DataEntry id="term" rolling>
+        <TermFields
+          currData={currData}
+          setCurrData={setCurrData}
         />
-      </LeftStack>
-    </HalfPage>
+      </DataEntry>
+    </LeftStack>
+  );
+};
+
+const ViewLeftHalf = ({ currData }) => {
+  return (
+    <ViewStack currData={currData}>
+      <DataView id="term" rolling>
+        <TermFields
+          currData={currData}
+        />
+      </DataView>
+    </ViewStack>
   );
 };
 
@@ -50,8 +58,8 @@ const RightHalf = ({ currData, apiTable }) => {
 
   if (!currData) {
     return (
-      <HalfPage>
-        <ScrollSheet id="table">
+      <ViewStack currData={currData} menuItems={rightMenuItems} right>
+        <ScrollSheet id="table" scrollable>
           <SearchTable 
             listData={termTypes}
             searchCol={'term_name'}
@@ -60,19 +68,19 @@ const RightHalf = ({ currData, apiTable }) => {
             apiTable={apiTable}
           />
         </ScrollSheet>
-      </HalfPage>
+      </ViewStack>
     );
   }
 
   return (
-    <HalfPage>
-      <ScrollSheet id="records">
+    <RightStack currData={currData} menuItems={rightMenuItems}>
+      <ScrollSheet id="records" scrollable>
         <RecordsTable 
           currData={currData} 
           parent={'term'}
         />
       </ScrollSheet>
-      <ScrollSheet id="table">
+      <ScrollSheet id="table" scrollable>
         <SearchTable 
           listData={termTypes}
           searchCol={'term_name'}
@@ -81,13 +89,12 @@ const RightHalf = ({ currData, apiTable }) => {
           apiTable={apiTable}
         />
       </ScrollSheet>
-    { userRole === 'admin' && (
-      <Audit 
-        parent={'term'}
-      />
-    )}
-      <NavRight menuItems={rightMenuItems} />
-    </HalfPage> 
+      { userRole === 'admin' && (
+        <Audit 
+          parent={'term'}
+        />
+      )}
+    </RightStack>
   );
 };
 
@@ -100,6 +107,7 @@ const Terms = () => {
   const setCurrData = useStore(state => state.setCurrTerm);
   const setCurrUuid = useStore(state => state.setCurrUuid);
   const storedUuid = useStore(state => state.currUuid);
+  const editMode = useStore(state => state.editMode);
 
   const apiTable = 'edit_terms'
 
@@ -109,18 +117,9 @@ const Terms = () => {
     };
   }, [currData]);
 
+  const { loadCurrData } = useDataLoader();
   useEffect(() => {
-    if (id){
-      const loadData = async () => {
-        try {
-          const getData = await makeRequest('get', `${apiTable}?uuid=eq.${id}`, {}, {});
-          setCurrData(getData[0])
-        } catch (error) {
-          console.error('Could not load data for record:', error);
-        }
-      };
-      loadData();
-    }
+    loadCurrData(id, apiTable, currData, setCurrData);
   }, [id]);
 
   useCrudActions({
@@ -132,14 +131,19 @@ const Terms = () => {
 
   return (
     <>
-      <LeftHalf
-        currData={currData}
-        setCurrData={setCurrData}
-      />
-      <RightHalf
-        currData={currData}
-        apiTable={apiTable}
-      />
+      <HalfPage>
+        { editMode ? (
+          <LeftHalf currData={currData} setCurrData={setCurrData} />
+        ) : (
+          <ViewLeftHalf currData={currData} />
+        )}
+      </HalfPage>
+      <HalfPage>
+        <RightHalf 
+          currData={currData}
+          apiTable={apiTable}
+        />
+      </HalfPage>
     </>
   );
 };

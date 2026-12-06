@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import useCrudActions from '@/hooks/useCrudActions';
 import CrudButtons from 'components/buttons/CrudButtons';
 import ScapeFields from 'components/input/survey/ScapeFields';
 import TableDrawer from 'components/layout/TableDrawer';
 import DesktopMap from 'components/visualisations/DesktopMap';
 import { PageContent, HalfPage, ScrollSheet } from 'components/layout/Sheets';
-import { surveyColDefs } from 'helpers/tableRenders';
+import { surveyColDefs } from '@/helpers/renderers';
+import PageHeader from '@/components/layout/PageHeader';
 
 const Audit = () => {
   return (
@@ -53,27 +54,26 @@ const DesktopScapes = () => {
   console.log("Render DesktopScape")
   const currData = useStore(state => state.currScape);
   const setCurrData = useStore(state => state.setCurrScape);
-  const setTableOpen = useStore(state => state.setTableOpen);
-  const scapes = useStore(state => state.scape);  
+  const scapes = useStore(state => state.scape);
   const [scapeForDb, setScapeForDb] = useState(null);
 
   //Preparing object for writing to database by rmeoving columns not available in the edit table (eg columns from joined tables)
   useEffect(() => {
     if (currData) {
-      const { 
-        area, 
-        tract, 
-        type, 
+      const {
+        area,
+        tract,
+        type,
         layout,
-        geom, 
-        geometry, 
-        recorder, 
-        teamleader, 
-        walkers, 
-        doc_methods, 
-        natural_resources, 
-        updated_by, 
-        ...scapeData 
+        geom,
+        geometry,
+        recorder,
+        teamleader,
+        walkers,
+        doc_methods,
+        natural_resources,
+        updated_by,
+        ...scapeData
       } = currData;
       setScapeForDb(scapeData);
     }
@@ -82,7 +82,7 @@ const DesktopScapes = () => {
   useCrudActions({
     setSelectedRowData: setCurrData,
     selectedRowData: scapeForDb,
-    viewTable: 'view_scape',  
+    viewTable: 'view_scape',
     editTable: 'edit_scape'
   });
 
@@ -110,12 +110,11 @@ const DesktopScapes = () => {
 
   return (
     <>
-      <header className="w3-container" >
-        <h5><b><span className="obj-icon"></span> Scape </b></h5>
-        <a href="#" className="w3-bar-item w3-button w3-padding w3-right" type="button" onClick={() => setTableOpen(true)}>
-          <i className="fa fa-list fa-fw"></i>  View list
-        </a>
-      </header>
+      <PageHeader
+        IconComponent={() => <span className="obj-icon"></span>}
+        title="Scape"
+        currData={currData}
+      />
       <PageContent>
         <HalfPage>
           <ScrollSheet id="form">
@@ -126,7 +125,7 @@ const DesktopScapes = () => {
           <NavLeft />
         </HalfPage>
         <HalfPage>
-          <DesktopMap 
+          <DesktopMap
             currData={currData}
             setCurrData={setCurrData}
             parent={'scape'}

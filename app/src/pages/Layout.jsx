@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { LocalizationProvider } from '@mui/x-date-pickers';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFnsV3';
-import { Outlet } from 'react-router-dom';
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import { enGB } from 'date-fns/locale';
+import { Outlet, useLocation } from 'react-router-dom';
 import { isMobile } from 'react-device-detect';
 import { CircularLoading } from '@/components/layout/Loading';
 import TopContainer from 'components/layout/TopContainer';
 import Sidebar from 'components/layout/Sidebar';
 import { ActionSnack } from 'components/layout/Snackbar';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 
 
 const theme = createTheme({
@@ -74,9 +75,28 @@ const theme = createTheme({
 });
 
 const Layout = () => {
+  console.log("Render Layout");
   const [sidebarVisible, setSidebarVisible] = useState(false);
   const popData = useStore(state => state.popData);
-  console.log("Render Layout");
+  const location = useLocation();
+
+  useEffect(() => {
+    const path = location?.pathname || '/';
+    const isHome =
+      path === '/' ||
+      path === '' ||
+      // handle trailing slash consistently
+      path.replace(/\/+$/, '') === '';
+
+    // Ensure a single <meta name="robots"> exists
+    let meta = document.querySelector('meta[name="robots"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'robots');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', isHome ? 'index, follow' : 'noindex, follow');
+  }, [location?.pathname]);
 
   return (
     <div className="layout">
@@ -85,7 +105,7 @@ const Layout = () => {
       <Sidebar sidebarVisible={sidebarVisible} setSidebarVisible={setSidebarVisible} />
       <div className="w3-main main-container" >
         <ThemeProvider theme={theme}>
-          <LocalizationProvider dateAdapter={AdapterDateFns}>
+          <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={enGB}>
             {popData ? <Outlet /> : <CircularLoading/>}
           </LocalizationProvider>
         </ThemeProvider>

@@ -10,7 +10,7 @@ import traverse from '@babel/traverse';
 // Path to the src directory
 const srcDir = path.resolve(__dirname, '../../src');
 
-// Aliases from your vite.config.js
+// Aliases from your vite.config.mjs
 const aliases = {
   '@': '/src',
   'assets': '/src/assets',
@@ -145,6 +145,10 @@ function extractExports(filePath) {
           if (varDeclPath && varDeclPath.node.id) {
             exports.default = varDeclPath.node.id.name;
           }
+        } else if (path.node.declaration.type === 'CallExpression') {
+          // Handle: export default React.memo(Component) / forwardRef(...) / any HOC
+          const firstArg = path.node.declaration.arguments?.[0];
+          exports.default = firstArg?.type === 'Identifier' ? firstArg.name : 'default';
         }
       }
     },
@@ -220,7 +224,9 @@ function findActualFile(absolutePath) {
   
   for (const ext of extensions) {
     const fullPath = `${absolutePath}${ext}`;
-    if (fs.existsSync(fullPath)) {
+    // A file, not a directory: `sheets/excavation/Map` is both Map.jsx and a
+    // Map/ folder, and Vite (like Node) resolves the file.
+    if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
       return fullPath;
     }
   }
@@ -228,7 +234,9 @@ function findActualFile(absolutePath) {
   return null;
 }
 
-describe('Component export validation', () => {
+// Scans the whole source tree: on a cold run (first run after an install) that
+// can exceed the 5 s default test timeout, so this suite gets 30 s.
+describe('Component export validation', { timeout: 30_000 }, () => {
   it('All imported React components should be properly exported from their source files', () => {
     const files = getAllFiles(srcDir);
     const missingExports = [];

@@ -6,7 +6,9 @@ import path from 'path';
 import dotenv from 'dotenv';
 import { describe, it, expect } from 'vitest';
 
-describe('Environment Variable Validation', () => {
+// Scans the whole source tree: on a cold run (first run after an install) that
+// can exceed the 5 s default test timeout, so this suite gets 30 s.
+describe('Environment Variable Validation', { timeout: 30_000 }, () => {
   it('all used environment variables should be defined', () => {
     // Load example environment variables
     const envExamplePath = path.resolve(process.cwd(), '.env.template');

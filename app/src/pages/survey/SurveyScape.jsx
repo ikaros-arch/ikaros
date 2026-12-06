@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import useCrudActions from '@/hooks/useCrudActions';
 import { 
   AddGrid,
@@ -14,7 +14,7 @@ import {
 import CrudButtons from 'components/buttons/CrudButtons';
 import TableDrawer from 'components/layout/TableDrawer';
 import ScapeFields from 'components/input/survey/ScapeFields';
-import { surveyColDefs } from 'helpers/tableRenders';
+import { surveyColDefs } from '@/helpers/renderers';
 
 const SurveyScape = () => {
   console.log("Render SurveyScape")
@@ -86,7 +86,13 @@ const SurveyScape = () => {
           apiTable={'view_scape'}
           setCurrData={setCurrData}
         />
-        <Grid container spacing={1} padding={1} sx={{ paddingTop: '22px' }}>
+        <Grid
+          container
+          spacing={1}
+          sx={{
+            padding: 1,
+            paddingTop: '22px'
+          }}>
 {
 //          <Grid xs={6} sm={3} md={3} lg={2} order={{ xs: 1 }}>
 //            <GoPrev                 
@@ -96,10 +102,14 @@ const SurveyScape = () => {
 //            />         
 //          </Grid>
 }
-          <Grid size={{ xs: 12, sm: 21, md: 6, lg: 6 }} order={{ xs: 3, sm: 2 }}>
+          <Grid size={{ xs: 12, sm: 21, md: 6, lg: 6 }} sx={{
+            order: { xs: 3, sm: 2 }
+          }}>
             <AddNew /> 
           </Grid>     
-          <Grid size={{ xs: 12, sm: 12, md: 6, lg: 6 }} order={{ xs: 3, sm: 2 }}>
+          <Grid size={{ xs: 12, sm: 12, md: 6, lg: 6 }} sx={{
+            order: { xs: 3, sm: 2 }
+          }}>
             <OpenTable /> 
           </Grid> 
 {
@@ -111,7 +121,9 @@ const SurveyScape = () => {
 //            />   
 //          </Grid>
 }
-          <Grid size={{ xs: 12 }} order={{ xs: 5, sm: 4 }}>
+          <Grid size={{ xs: 12 }} sx={{
+            order: { xs: 5, sm: 4 }
+          }}>
             <Typography gutterBottom variant="body" component="p">
               No scape selected. Add new or browse through existing.
             </Typography>
@@ -129,7 +141,13 @@ const SurveyScape = () => {
         apiTable={'view_scape'}
         setCurrData={setCurrData}
       />
-      <Grid container spacing={1} padding={1} sx={{ paddingTop: '22px' }}>
+      <Grid
+        container
+        spacing={1}
+        sx={{
+          padding: 1,
+          paddingTop: '22px'
+        }}>
         <Grid size={{ xs: 6, sm: 6, md: 6, lg: 4 }} >
           <AddNew />
         </Grid>

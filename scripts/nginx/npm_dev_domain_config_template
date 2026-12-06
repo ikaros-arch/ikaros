@@ -1,33 +1,48 @@
-    location / {
-        proxy_pass http://10.1.1.24:8082;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_cache_bypass $http_upgrade;
-    }
+# Nginx Proxy Manager: "Advanced" configuration for the dev proxy host
+# (IKAROS_DEV_DOMAIN), which serves the Vite dev server in ikaros-dev. The
+# dev app uses the production host's /api/ and /auth/ (with its own realm,
+# IKAROS_DEV_KC_REALM), so only the web app, its live reload and the upload
+# and media routes are needed here. Upstreams are container names and
+# container ports from docker-compose.yml (NPM is on ikaros-local).
 
-    location /ws {
-        proxy_pass http://10.1.1.24:8082;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_cache_bypass $http_upgrade;
-    }
-# Custom api
+location / {
+    proxy_pass http://ikaros-dev:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_cache_bypass $http_upgrade;
+}
+
+# Vite's live-reload websocket
+location /ws {
+    proxy_pass http://ikaros-dev:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_cache_bypass $http_upgrade;
+}
+
+# storage-api
 location /upload/ {
-    proxy_pass http://10.1.1.24:3003/;
-    proxy_redirect http://10.1.1.24:3003/ /upload;
+    proxy_pass http://storage-api:80/;
+    proxy_redirect http://storage-api:80/ /upload;
     proxy_set_header    X-Script-Name           /upload;
+    # Raster uploads arrive in chunks over tus: see the production template.
+    proxy_request_buffering off;
+    proxy_http_version 1.1;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
 }
-# Custom mediaserver
+
+# mediaserver (only with the "mediaserver" profile)
 location /resources/ {
-    proxy_pass http://10.1.1.24:3004/;
-    proxy_redirect http://10.1.1.24:3004/ /resources;
+    proxy_pass http://mediaserver:3001/;
+    proxy_redirect http://mediaserver:3001/ /resources;
     proxy_set_header    X-Script-Name           /resources;
 }

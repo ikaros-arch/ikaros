@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate  } from 'react-router-dom';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import CardActionArea from '@mui/material/CardActionArea';
 import AddIcon from '@mui/icons-material/Add';
 import SettingsBackupRestoreIcon from '@mui/icons-material/SettingsBackupRestore';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { makeRequest } from 'services/query';
 
 
@@ -37,7 +37,7 @@ const SurveyLanduse = () => {
 
   const handlePress = async (target) => {
     if (target === 'select') {
-      const updateData = await makeRequest('post', `edit_tract`, data, 'Prefer: return=representation');
+      const updateData = await makeRequest('post', `edit_tract`, data, { Prefer: "return=representation" });
       const getData = await makeRequest('get', `view_tract?uuid=eq.${updateData[0].uuid}`, {}, {});
       setCurrData(getData[0]);
       console.log(getData);
@@ -46,8 +46,16 @@ const SurveyLanduse = () => {
   };
 
   return (
-    <Grid container spacing={1} padding={1} sx={{ paddingTop: '22px' }}>
-      <Grid size={{ xs: 6, sm: 6, md: 6, lg: 6 }} order={{ xs: 7 }}>
+    <Grid
+      container
+      spacing={1}
+      sx={{
+        padding: 1,
+        paddingTop: '22px'
+      }}>
+      <Grid size={{ xs: 6, sm: 6, md: 6, lg: 6 }} sx={{
+        order: { xs: 7 }
+      }}>
         <Card >
           <CardActionArea>
             <CardContent 
@@ -60,7 +68,9 @@ const SurveyLanduse = () => {
           </CardActionArea>
         </Card>        
       </Grid>
-      <Grid size={{ xs: 6, sm: 6, md: 6, lg: 6 }} order={{ xs: 8, sm: 7 }}>
+      <Grid size={{ xs: 6, sm: 6, md: 6, lg: 6 }} sx={{
+        order: { xs: 8, sm: 7 }
+      }}>
         <Card >
           <CardActionArea>
             <CardContent onClick={() => handlePress('select')}>
@@ -71,7 +81,7 @@ const SurveyLanduse = () => {
             </CardContent>
           </CardActionArea>
         </Card> 
-      </Grid>                      
+      </Grid>
     </Grid>
   );
 };

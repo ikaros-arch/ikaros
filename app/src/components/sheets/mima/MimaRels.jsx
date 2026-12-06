@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { formatISO } from 'date-fns';
 import Typography from '@mui/material/Typography'; 
 import { makeRequest } from 'services/query';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { EditTable } from 'components/layout/Table';
-import { standardColDef, selectColDef } from 'helpers/tableRenders';
+import { standardColDef, selectColDef } from '@/helpers/renderers';
 import RelationshipGraph from 'components/visualisations/mima/RelationshipGraph';
-import { ScrollSheet } from 'components/layout/Sheets';
+import { ScrollSheet, DataSubView } from 'components/layout/Sheets';
 
 const Relationships = ({ currUUID, parent }) => {
   console.log("Render Relationships")
@@ -16,6 +16,7 @@ const Relationships = ({ currUUID, parent }) => {
   const activeActor = useStore(state => state.activeActor);
   const [rowsForDeletion, setRowsForDeletion] = useState([]);
   const [rels, setRels] = useState([]);
+  const editMode = useStore(state => state.editMode);
 
 
   useEffect(() => {
@@ -71,7 +72,7 @@ const Relationships = ({ currUUID, parent }) => {
       if(rowsForDeletion){
         console.log(rowsForDeletion)
         let numberDeletions = rowsForDeletion.length;
-        const deletedRows = await makeRequest('DELETE', `edit_crosslist?uuid=eq(any).{${rowsForDeletion}}&limit=${numberDeletions}&order=uuid`,'{}', "Prefer: return=representation");
+        const deletedRows = await makeRequest('DELETE', `edit_crosslist?uuid=eq(any).{${rowsForDeletion}}&limit=${numberDeletions}&order=uuid`,'{}', { Prefer: "return=representation" });
         console.log(`${numberDeletions} row(s) deleted: ${deletedRows}`);
         setRowsForDeletion([]);
       }  
@@ -91,9 +92,10 @@ const Relationships = ({ currUUID, parent }) => {
     setSnackbarOpen(true)
   };
 
+
   if (!currUUID) {
     return (
-       <ScrollSheet id="rel">
+      <ScrollSheet id="rel">
         <Typography variant="h6" component="div" sx={{ textAlign: 'center', padding: 2 }}>
           No entry loaded.
         </Typography>
@@ -101,20 +103,28 @@ const Relationships = ({ currUUID, parent }) => {
     );
   }
 
+  if (!editMode) {
+    return (
+      <ScrollSheet id="rel" heading={'Relationships'} className="thirtyheight">
+        <RelationshipGraph rels={rels} currUUID={currUUID} />
+      </ScrollSheet>
+    );
+  }
+
   return (
     <>
-     <div className="thirtyheight" id="rel">
-      <RelationshipGraph rels={rels} currUUID={currUUID} />
-     </div>
-     <div className="halfheight" id="reltable" style={{overflow:"auto"}}>
-      <EditTable 
-        columns={columns} 
-        rows={rels} 
-        setRows={setRels} 
-        setRowsForDeletion={setRowsForDeletion} 
-        handleSave={handleSave} 
-      />
-     </div>
+      <div className="thirtyheight" id="rel">
+        <RelationshipGraph rels={rels} currUUID={currUUID} />
+      </div>
+      <div className="halfheight" id="reltable" style={{overflow:"auto"}}>
+        <EditTable
+          columns={columns}
+          rows={rels}
+          setRows={setRels}
+          setRowsForDeletion={setRowsForDeletion}
+          handleSave={handleSave}
+        />
+      </div>
     </>
   );
 };

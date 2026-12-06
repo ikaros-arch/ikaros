@@ -1,10 +1,10 @@
 import React from 'react';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Autocomplete from '@mui/material/Autocomplete';
 import TextField from '@mui/material/TextField';
 import { DatePicker } from '@mui/x-date-pickers';
 import { parseISO } from 'date-fns';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { 
   handleInputChange, 
   handleDateChange, 
@@ -44,8 +44,12 @@ const ScapeFields = ({ currData, setCurrData }) => {
   }, []);
 
   return (
-    <Grid container spacing={1} padding={1} >
-      <Grid size={{ xs: 12, sm: 3, md: 3 }} order={{ xs: 6 }}>
+    <Grid container spacing={1} sx={{
+      padding: 1
+    }} >
+      <Grid size={{ xs: 12, sm: 3, md: 3 }} sx={{
+        order: { xs: 6 }
+      }}>
           <TextField
             label="Scape ID"
             variant="outlined"
@@ -55,8 +59,10 @@ const ScapeFields = ({ currData, setCurrData }) => {
             value={currData?.name || null}
             onChange={(data) => handleInputChange(data, currData, setCurrData)}
           />  
-      </Grid>  
-      <Grid size={{ xs: 12, sm: 3 }} order={{ xs: 6 }}>
+      </Grid>
+      <Grid size={{ xs: 12, sm: 3 }} sx={{
+        order: { xs: 6 }
+      }}>
         <Autocomplete
           id="type"
           options={scapeType}
@@ -67,8 +73,10 @@ const ScapeFields = ({ currData, setCurrData }) => {
           renderOption={(props, option) => <li {...props}>{option.label}</li>} 
           isOptionEqualToValue={(option, value) => option.value === value.value}
         />
-      </Grid>                                      
-      <Grid size={{ xs: 6, sm: 3 }} order={{ xs: 5, sm: 6 }}>
+      </Grid>
+      <Grid size={{ xs: 6, sm: 3 }} sx={{
+        order: { xs: 5, sm: 6 }
+      }}>
         <DatePicker
           label="Date"
           value={currData?.recorded_date ? parseISO(currData?.recorded_date): new Date()}
@@ -76,8 +84,10 @@ const ScapeFields = ({ currData, setCurrData }) => {
           slots={{
             textField: params => <TextField {...params} />}}
         />
-      </Grid>        
-      <Grid size={{ xs: 6, sm: 3 }} order={{ xs: 5, sm: 6 }}>
+      </Grid>
+      <Grid size={{ xs: 6, sm: 3 }} sx={{
+        order: { xs: 5, sm: 6 }
+      }}>
         <Autocomplete
           style={{ flex: 1 }}
           id="recorder"
@@ -89,7 +99,9 @@ const ScapeFields = ({ currData, setCurrData }) => {
           renderInput={(params) => <TextField {...params} label="Recorder" />}
         />
       </Grid>
-      <Grid size={{ xs: 12, sm: 6 }} order={{ xs: 6 }}>
+      <Grid size={{ xs: 12, sm: 6 }} sx={{
+        order: { xs: 6 }
+      }}>
         <Autocomplete
           multiple
           id="natural_resources"
@@ -101,8 +113,10 @@ const ScapeFields = ({ currData, setCurrData }) => {
           onChange={(event, newValue) => handleMultiAutocompleteChange(event, newValue, 'natural_resources_uuid', currData, setCurrData)}
           renderInput={(params) => <TextField {...params} label="Natural Resources" />}
         />        
-      </Grid>                         
-      <Grid size={{ xs: 12, sm: 6 }} order={{ xs: 6 }}>
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }} sx={{
+        order: { xs: 6 }
+      }}>
         <Autocomplete
           disablePortal
           multiple
@@ -118,7 +132,9 @@ const ScapeFields = ({ currData, setCurrData }) => {
       </Grid>
       { (currData?.type_uuid === '64be8aee-c8de-41f5-bd8a-93afe301633a') &&
         <>
-          <Grid size={{ xs: 12, sm: 6 }} order={{ xs: 6 }}>
+          <Grid size={{ xs: 12, sm: 6 }} sx={{
+            order: { xs: 6 }
+          }}>
             <Autocomplete
               id="deposit_geometry"
               options={groupedDepositGeom}
@@ -130,7 +146,9 @@ const ScapeFields = ({ currData, setCurrData }) => {
               renderInput={(params) => <TextField {...params} label="Deposit Geometry" />}
             />        
           </Grid>
-          <Grid size={{ xs: 12, sm: 6 }} order={{ xs: 6 }}>
+          <Grid size={{ xs: 12, sm: 6 }} sx={{
+            order: { xs: 6 }
+          }}>
             <Autocomplete
               style={{ flex: 1 }}
               id="quarry_layout"
@@ -144,7 +162,9 @@ const ScapeFields = ({ currData, setCurrData }) => {
           </Grid>          
         </>
       }
-      <Grid size={{ xs: 12 }} order={{ xs: 6 }}>        
+      <Grid size={{ xs: 12 }} sx={{
+        order: { xs: 6 }
+      }}>        
         <TextField
           label="Scape Description"
           variant="outlined"
@@ -157,7 +177,9 @@ const ScapeFields = ({ currData, setCurrData }) => {
           onChange={(data) => handleInputChange(data, currData, setCurrData)} // input change handler
         />       
       </Grid>
-      <Grid size={{ xs: 12 }} order={{ xs: 6 }}>        
+      <Grid size={{ xs: 12 }} sx={{
+        order: { xs: 6 }
+      }}>        
         <TextField
           label="Notes"
           variant="outlined"
@@ -170,7 +192,7 @@ const ScapeFields = ({ currData, setCurrData }) => {
           onChange={(data) => handleInputChange(data, currData, setCurrData)} // input change handler
         />
       </Grid>
-    </Grid>    
+    </Grid>
   );
 };
 

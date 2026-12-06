@@ -1,14 +1,40 @@
 {
     "Servers": {
         "1": {
-            "Name": "Survey",
+            "Name": "Ikaros Admin",
             "Group": "Ikaros",
-            "Port": 5432,
-            "Username": "postgres",
             "Host": "postgres",
+            "Port": 5432,
+            "MaintenanceDB": "data",
+            "Username": "postgres",
+            "SharedUsername": "postgres",
             "SSLMode": "prefer",
-	        "Comment": "This server is configured based on scripts/server.json found in the project's github repo. ",
-            "MaintenanceDB": "postgres"
+            "Shared": true,
+            "Comment": "Full admin access. Provisioned from pgadmin/config/servers.json."
+        },
+        "2": {
+            "Name": "Ikaros Editor",
+            "Group": "Ikaros",
+            "Host": "postgres",
+            "Port": 5432,
+            "MaintenanceDB": "data",
+            "Username": "digitiser",
+            "SharedUsername": "digitiser",
+            "SSLMode": "prefer",
+            "Shared": true,
+            "Comment": "Editor access (digitiser role). Provisioned from pgadmin/config/servers.json."
+        },
+        "3": {
+            "Name": "Ikaros Viewer",
+            "Group": "Ikaros",
+            "Host": "postgres",
+            "Port": 5432,
+            "MaintenanceDB": "data",
+            "Username": "viewer",
+            "SharedUsername": "viewer",
+            "SSLMode": "prefer",
+            "Shared": true,
+            "Comment": "Read-only access (viewer role). Provisioned from pgadmin/config/servers.json."
         }
     }
 }

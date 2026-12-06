@@ -1,14 +1,15 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import LaunchIcon from '@mui/icons-material/Launch';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import {
   InputText,
+  InputInteger,
   ToggleButtons,
-  InputTextMulti, 
+  InputTextMulti,
   SingleSelect,
   DateRange
 } from 'components/input/InputFields';
@@ -23,19 +24,16 @@ export const InventoryFields = ({ currData, setCurrData }) => {
   const terms = useStore(state => state.terms);
 
   return (
-    <Grid container spacing={1} padding={1} size={{ xs: 12, xl: 12 }}>
+    <Grid container spacing={1} size={{ xs: 12, xl: 12 }} sx={{
+      padding: 1
+    }}>
       <Grid size={{ xs: 6, sm: 3, md: 3 }}>
         <InputText
           name="identifier"
           label="Id"
           value={currData?.identifier}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          validation='integer'
-          inputProps={{
-            type: 'text',
-            pattern: "^[0-9]+$" //integer
-          }}
-          toolTip='Target or point number: an integer number.'
+          toolTip='Target or point number: alphanumeric identifier (letters and/or digits).'
         />
       </Grid>
       <Grid 
@@ -92,7 +90,7 @@ export const TopoFields = ({ currData, setCurrData }) => {
             <InputAdornment position="end">
               <IconButton
                 aria-label="Open"
-                onClick={() => currData?.area && navigate(`../Area/${currData.area}`)}
+                onClick={() => currData?.area && navigate(`/Area/${currData.area}`)}
                 edge="end"
               >
                 <LaunchIcon />
@@ -114,7 +112,7 @@ export const TopoFields = ({ currData, setCurrData }) => {
             <InputAdornment position="end">
               <IconButton
                 aria-label="Open"
-                onClick={() => currData?.trench && navigate(`../Trench/${currData.trench}`)}
+                onClick={() => currData?.trench && navigate(`/Trench/${currData.trench}`)}
                 edge="end"
               >
                 <LaunchIcon />

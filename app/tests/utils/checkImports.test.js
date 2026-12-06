@@ -10,7 +10,7 @@ import traverse from '@babel/traverse';
 // Path to the src directory
 const srcDir = path.resolve(__dirname, '../../src');
 
-// Aliases from your vite.config.js
+// Aliases from your vite.config.mjs
 const aliases = {
   '@': '/src',
   'assets': '/src/assets',
@@ -309,7 +309,9 @@ function checkPathExists(absolutePath) {
   return { exists: false, path: absolutePath };
 }
 
-describe('Import validation', () => {
+// Scans the whole source tree: on a cold run (first run after an install) that
+// can exceed the 5 s default test timeout, so this suite gets 30 s.
+describe('Import validation', { timeout: 30_000 }, () => {
   it('All local imports should be valid', () => {
     const files = getAllFiles(srcDir);
     const brokenImports = [];

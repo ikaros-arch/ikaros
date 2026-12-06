@@ -1,48 +1,46 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import LaunchIcon from '@mui/icons-material/Launch';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import {
   InputText,
+  InputInteger,
   ToggleButtons,
-  InputTextMulti, 
   SingleSelect,
 } from 'components/input/InputFields';
-import { 
+import {
   handleInputChange,
 } from 'helpers/buttonActions';
 import { TextEditor } from 'components/input/MarkDownEditor';
 import { DataSubEntry } from 'components/layout/Sheets';
+import { recordPath } from 'helpers/recordRoutes';
 
 export const InventoryFields = ({ currData, setCurrData }) => {
-  console.log("Render Find InventoryFields")
+  console.log("Render Bag InventoryFields")
   const userRole = useStore(state => state.userRole);
   const terms = useStore(state => state.terms);
 
   return (
-    <Grid container spacing={1} padding={1} size={{ xs: 12 }}>
+    <Grid container spacing={1} size={{ xs: 12 }} sx={{
+      padding: 1
+    }}>
       <Grid size={{ xs: 4, sm: 3, md: 3 }} >
         <InputText
           name="identifier"
           label="Id"
           value={currData?.identifier}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          validation='integer'
-          inputProps={{
-            type: 'text',
-            pattern: "^[0-9]+$" //integer
-          }}
-          toolTip='Find number: a numeric (integer) find number.'
+          toolTip='Bag identifier: a unique bag number.'
         />
       </Grid>
       <Grid 
         size={{ xs: 8, sm: 9 }}
         sx={{ 
-            display: 'flex', 
-            justifyContent: 'flex-end', 
+            display: 'flex',
+            justifyContent: 'flex-end',
             alignItems: 'center',
         }}>
         <ToggleButtons
@@ -59,32 +57,28 @@ export const InventoryFields = ({ currData, setCurrData }) => {
   );
 };
 
-export const DescriptionFields = ({ currData, setCurrData }) => {
-
-  return (
-    <DataSubEntry heading={"Description"}>
-      <Grid size={{ xs: 12 }}>
-        <TextEditor 
-          id='description'
-          currData={currData}
-          setCurrData={setCurrData}
-        />
-      </Grid>
-    </DataSubEntry>
-  );
-};
-
 export const BagFields = ({ currData, setCurrData }) => {  
   console.log("Render BagFields");
   const navigate = useNavigate();
-  const contexts = useStore(state => state.contexts);
+  const ASUs = useStore(state => state.ASUs);
+  const [ASUlist, setASUlist] = useState([]);
   const trenches = useStore(state => state.trenches);
   const phases = useStore(state => state.phases);
   const terms = useStore(state => state.terms);
+  const actors = useStore(state => state.actors);
+
+  // Update ASUlist whenever formData.trench or ASUs changes
+  useEffect(() => {
+    if (currData.trench) {
+      setASUlist(ASUs.filter(asu => asu.trench === currData.trench));
+    } else {
+      setASUlist(ASUs); // Include all ASUs if no trench is selected
+    }
+  }, [currData.trench, ASUs]);
 
   return (
     <DataSubEntry>
-      <Grid size={{ xs: 8, sm: 6, md: 12, xl: 6 }}>
+      <Grid size={{ xs: 12, sm: 6, md: 12, xl: 6 }}>
         <SingleSelect
           name="bag_category"
           label="Category"
@@ -95,7 +89,7 @@ export const BagFields = ({ currData, setCurrData }) => {
           optionValue="value"
         />
       </Grid>
-      <Grid size={{ xs: 8, sm: 6, md: 6, xl: 6 }}>
+      <Grid size={{ xs: 12, sm: 6, md: 6, xl: 6 }}>
         <SingleSelect
           name="trench"
           label="Trench"
@@ -108,7 +102,7 @@ export const BagFields = ({ currData, setCurrData }) => {
             <InputAdornment position="end">
               <IconButton
                 aria-label="Open"
-                onClick={() => currData?.trench && navigate(`../Trench/${currData.trench}`)}
+                onClick={() => currData?.trench && navigate(`/Trench/${currData.trench}`)}
                 edge="end"
               >
                 <LaunchIcon />
@@ -117,20 +111,24 @@ export const BagFields = ({ currData, setCurrData }) => {
           )}
         />
       </Grid>
-      <Grid size={{ xs: 4, sm: 6, md: 6, xl: 6 }}>
+      <Grid size={{ xs: 12, sm: 6, md: 6, xl: 6 }}>
         <SingleSelect
-          name="context"
-          label="Context"
+          name="asu"
+          label="Context - ASU"
           currData={currData}
           setCurrData={setCurrData}
-          options={contexts}
+          options={ASUlist}
           optionLabel="label"
           optionValue="value"
           endAdornment={(
             <InputAdornment position="end">
               <IconButton
                 aria-label="Open"
-                onClick={() => currData?.context && navigate(`../Context/${currData.context}`)}
+                onClick={() => {
+                  const selectedASU = ASUs.find(asu => asu.value === currData.asu);
+                  const path = recordPath('Context', selectedASU?.context_type, selectedASU?.context);
+                  if (path) navigate(path);
+                }}
                 edge="end"
               >
                 <LaunchIcon />
@@ -139,7 +137,7 @@ export const BagFields = ({ currData, setCurrData }) => {
           )}
         />
       </Grid>
-      <Grid size={{ xs: 4, sm: 3, md: 6, xl: 6 }}>
+      <Grid size={{ xs: 12, sm: 3, md: 6, xl: 6 }}>
         <SingleSelect
           name="phase"
           label="Phase"
@@ -150,27 +148,48 @@ export const BagFields = ({ currData, setCurrData }) => {
           optionValue="uuid" 
         />
       </Grid>
-      <Grid size={{ xs: 4, sm: 3, md: 12, xl: 6 }}>
-        <InputText
+      <Grid size={{ xs: 12, sm: 3, md: 6, xl: 6 }}>
+        <InputInteger
           name="object_count"
           label="Object Count"
           value={currData?.object_count}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          validation='integer'
-          inputProps={{
-            type: 'text',
-            pattern: "^[0-9]+$" //integer
-          }}
+          min={0}
           toolTip='This is a temporary placeholder.'
         />
       </Grid>
-      <Grid size={{ xs: 12 }}>
-        <InputTextMulti
-          name="description"
-          label="Description"
-          value={currData?.description}
-          onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          rows={3}
+      <Grid size={{ xs: 12, sm: 6, md: 6, xl: 6 }}>
+        <SingleSelect
+          name="bag_origin"
+          label="Bag origin"
+          currData={currData}
+          setCurrData={setCurrData}
+          options={terms.bag_origin}
+          optionLabel="label"
+          optionValue="value"
+          toolTip='How were the bag contents retrieved?'
+        />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6, md: 6, xl: 6 }}>
+        <SingleSelect
+          name="created_by"
+          label="Created by"
+          currData={currData}
+          setCurrData={setCurrData}
+          options={actors}
+          optionLabel="name"
+          optionValue="uuid"
+        />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6, md: 6, xl: 6 }}>
+        <SingleSelect
+          name="analysed_by"
+          label="Analysed by"
+          currData={currData}
+          setCurrData={setCurrData}
+          options={actors}
+          optionLabel="name"
+          optionValue="uuid"
         />
       </Grid>
     </DataSubEntry>

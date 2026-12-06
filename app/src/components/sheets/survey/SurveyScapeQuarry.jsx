@@ -1,6 +1,6 @@
 import React from 'react';
-import { useStore } from 'services/store';
-import Grid from '@mui/material/Grid2';
+import { useStore } from '@/stores/store';
+import Grid from '@mui/material/Grid';
 import TextField from '@mui/material/TextField';
 import Autocomplete from '@mui/material/Autocomplete';
 import { 
@@ -13,7 +13,9 @@ const SurveyQuarryScape = ({ currData, setCurrData }) => {
 
   return (
     <>
-      <Grid size={{ xs: 6, sm: 3, md: 3, lg: 2 }} order={{ xs: 2, sm: 2 }}>        
+      <Grid size={{ xs: 6, sm: 3, md: 3, lg: 2 }} sx={{
+        order: { xs: 2, sm: 2 }
+      }}>        
         <TextField
           label="Stone resource"
           variant="outlined"
@@ -33,21 +35,25 @@ const SurveyQuarryScape = ({ currData, setCurrData }) => {
           onChange={handleInputChange} // input change handler
         />   
       </Grid>
-        <Grid size={{ xs: 12, sm: 6 }} order={{ xs: 6 }}>
-          <Autocomplete
-            disablePortal
-            label="Find ID"
-            id="doc_methods"
-            options={recTypeField}
-            getOptionLabel={(option) => option.label}
-            value={ currData && currData.doc_methods_uuid ? recTypeField.filter(option => currData.doc_methods_uuid.includes(option.value)) : [] }
-            onChange={(event, newValue) => handleMultiAutocompleteChange(event, newValue, 'doc_methods_uuid', currData, setCurrData)}
-            renderInput={(params) => <TextField {...params} label="Documentation Methods" />}
-            renderOption={(props, option) => <li {...props}>{option.label}</li>} 
-            isOptionEqualToValue={(option, value) => option.value === value.value}
-          />
-        </Grid> 
-      <Grid size={{ xs: 12 }} order={{ xs: 6 }}>        
+      <Grid size={{ xs: 12, sm: 6 }} sx={{
+        order: { xs: 6 }
+      }}>
+        <Autocomplete
+          disablePortal
+          label="Find ID"
+          id="doc_methods"
+          options={recTypeField}
+          getOptionLabel={(option) => option.label}
+          value={ currData && currData.doc_methods_uuid ? recTypeField.filter(option => currData.doc_methods_uuid.includes(option.value)) : [] }
+          onChange={(event, newValue) => handleMultiAutocompleteChange(event, newValue, 'doc_methods_uuid', currData, setCurrData)}
+          renderInput={(params) => <TextField {...params} label="Documentation Methods" />}
+          renderOption={(props, option) => <li {...props}>{option.label}</li>} 
+          isOptionEqualToValue={(option, value) => option.value === value.value}
+        />
+      </Grid>
+      <Grid size={{ xs: 12 }} sx={{
+        order: { xs: 6 }
+      }}>        
         <TextField
           label="Find Description"
           variant="outlined"
@@ -60,7 +66,9 @@ const SurveyQuarryScape = ({ currData, setCurrData }) => {
           onChange={handleInputChange} // input change handler
         />       
       </Grid>
-      <Grid size={{ xs: 12 }} order={{ xs: 6 }}>        
+      <Grid size={{ xs: 12 }} sx={{
+        order: { xs: 6 }
+      }}>        
         <TextField
           label="Filename"
           variant="outlined"
@@ -70,9 +78,11 @@ const SurveyQuarryScape = ({ currData, setCurrData }) => {
           value={walkers} // controlled input value
           onChange={handleInputChange} // input change handler
         />       
-      </Grid>                             
-      <Grid size={{ xs: 12 }} order={{ xs: 6 }}>    
-      </Grid>           
+      </Grid>
+      <Grid size={{ xs: 12 }} sx={{
+        order: { xs: 6 }
+      }}>    
+      </Grid>
     </>
   );
 };

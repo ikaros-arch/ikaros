@@ -28,9 +28,11 @@ const Orcid = ({ orcid }) => {
 
   if(!orcidData) {
     return (
-      <Typography variant="subtitle1" >
-          No ORCID data found. Check ORCID ID.
-      </Typography>
+      <ScrollSheet id="orcid">
+        <Typography variant="subtitle1" >
+            No ORCID data found. Check ORCID ID.
+        </Typography>
+      </ScrollSheet>
     )
   }
 

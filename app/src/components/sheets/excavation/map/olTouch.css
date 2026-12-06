@@ -1,0 +1,49 @@
+/*
+ * olTouch.css
+ *
+ * Make OpenLayers control buttons (zoom +/-, layer switcher toggles,
+ * attribution toggle, etc.) large enough to be hit reliably on a
+ * mobile touchscreen. Roughly 2.5× the default OL sizing.
+ *
+ * Imported by ContextMap.jsx and RelatedContextMap.jsx (after ol/ol.css
+ * so these rules win).
+ */
+
+/* Generic OL control buttons (zoom +/-, attribution toggle, etc.) */
+.ol-control button {
+  width:  2.75em;
+  height: 2.75em;
+  font-size: 1.5em;
+  line-height: 1;
+  margin: 2px;
+}
+
+/* Zoom group container — keep the two buttons close together */
+.ol-zoom {
+  top: 0.5em;
+  left: 0.5em;
+}
+
+/* ol-layerswitcher (if used) — bump its trigger button too */
+.layer-switcher button {
+  width:  2.75em;
+  height: 2.75em;
+  font-size: 1.5em;
+}
+
+/* Attribution control: scale icon button only, not the expanded text */
+.ol-attribution button {
+  width:  2.5em;
+  height: 2.5em;
+  font-size: 1.4em;
+}
+
+/* MUI IconButton overlays that float on top of the map (layers toggle,
+ * popup close button). Targets any IconButton sitting inside an
+ * ol-bound map wrapper. */
+.ol-map-touch-overlay .MuiIconButton-root {
+  padding: 16px;
+}
+.ol-map-touch-overlay .MuiIconButton-root .MuiSvgIcon-root {
+  font-size: 2rem;
+}

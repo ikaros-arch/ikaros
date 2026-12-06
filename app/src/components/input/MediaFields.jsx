@@ -1,23 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 import LaunchIcon from '@mui/icons-material/Launch';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import UploadForm from 'components/input/FileUpload';
-import { useStore } from 'services/store';
-import { 
-  InputText, 
-  InputTextMulti, 
-  SingleSelect, 
-  CheckInput 
+import { useStore } from '@/stores/store';
+import {
+  InputText,
+  InputTextMulti,
+  SingleSelect,
+  CheckInput
 } from 'components/input/InputFields';
-import { 
+import {
+  ViewText,
+  ViewTextMulti,
+  ViewSingleSelect,
+  ViewCheck
+} from 'components/visualisations/ViewFields';
+import {
   handleInputChange,
   goToRecord
 } from 'helpers/buttonActions';
-import { DataSubEntry } from 'components/layout/Sheets';
+import { DataSubEntry, DataSubView } from 'components/layout/Sheets';
 
 /**
  * MediaInventoryFields component renders a form with fields for media inventory.
@@ -32,8 +38,10 @@ import { DataSubEntry } from 'components/layout/Sheets';
  */
 export const MediaInventoryFields = ({ currData, setCurrData, type }) => {
   console.log("Render MediaInventoryFields")
+  const heading = "Inventory";
   const mediaTypes = useStore(state => state.mediaTypes);
-  console.log(mediaTypes)
+  const userRole = useStore(state => state.userRole);
+
 
   useEffect(() => {
     if (!currData.media_type && type) {
@@ -44,9 +52,40 @@ export const MediaInventoryFields = ({ currData, setCurrData, type }) => {
     }
   }, [currData, setCurrData, type, mediaTypes]);
 
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewText
+          label="Id"
+          value={currData?.media_id}
+        />
+        <ViewText
+          label="Title"
+          value={currData?.title}
+        />
+        {(userRole !== 'anonymous') &&
+          <ViewCheck
+            label="Media is public?"
+            value={currData?.public}
+            toolTip='If checked, this media will be visible for non-logged in users.'
+          />
+        }
+        <ViewSingleSelect
+          label="Media Type"
+          value={currData?.media_type}
+          options={mediaTypes}
+          optionLabel="label"
+          optionValue="uuid"
+        />
+      </DataSubView>
+    );
+  }
+
   return (
     <Grid size={{ xs: 12 }} >
-      <Grid container spacing={1} padding={1} size={{ xs: 12, xl: 12 }}> 
+      <Grid container spacing={1} size={{ xs: 12, xl: 12 }} sx={{
+        padding: 1
+      }}> 
         <Grid size={{ xs: 4, sm: 3, md: 3 }}>
           <InputText
             name="media_id"
@@ -57,22 +96,31 @@ export const MediaInventoryFields = ({ currData, setCurrData, type }) => {
         </Grid>
         <Grid size={{ xs: 8, sm: 9, md: 9 }}>
           <InputText
-            name="filename"
-            label="Filename"
-            value={currData?.filename}
+            name="title"
+            label="Title"
+            value={currData?.title}
             onBlur={(data) => handleInputChange(data, currData, setCurrData)}
           />
         </Grid>
-        <Grid size={{ xs: 12 }}>
-            <SingleSelect
-              name="media_type"
-              label="Type"
-              currData={currData}
-              setCurrData={setCurrData}
-              options={mediaTypes}
-              optionLabel="label"
-              optionValue="uuid" 
-            />
+        <Grid size={{ xs: 4, sm: 3, md: 3 }}>
+          <CheckInput
+            name="public"
+            label="Is Public?"
+            currData={currData}
+            setCurrData={setCurrData}
+            toolTip='If checked, this media will be visible for non-logged in users.'
+          />
+        </Grid>
+        <Grid size={{ xs: 8, sm: 9, md: 9 }}>
+          <SingleSelect
+            name="media_type"
+            label="Type"
+            currData={currData}
+            setCurrData={setCurrData}
+            options={mediaTypes}
+            optionLabel="label"
+            optionValue="uuid"
+          />
         </Grid>
       </Grid>
     </Grid>
@@ -90,10 +138,38 @@ export const MediaInventoryFields = ({ currData, setCurrData, type }) => {
  */
 export const MetadataFields = ({ currData, setCurrData }) => {
   console.log("Render MetadataFields")
+  const heading = "Metadata";
+
   const actors = useStore(state => state.actors);
 
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewTextMulti
+          label="Description"
+          value={currData?.description}
+        />
+        <ViewSingleSelect
+          label="Creator"
+          value={currData?.creator}
+          options={actors}
+          optionLabel="name"
+          optionValue="uuid"
+        />
+        <ViewText
+          label="Capture Time"
+          value={currData?.captured_at}
+        />
+        <ViewText
+          label="Copyright Information"
+          value={currData?.copyright}
+        />
+      </DataSubView>
+    );
+  }
+
   return (
-    <DataSubEntry heading={"Metadata"} >
+    <DataSubEntry heading={heading} >
       <Grid size={{ xs: 12 }} >
         <InputTextMulti
           name="description"
@@ -144,7 +220,8 @@ export const MetadataFields = ({ currData, setCurrData }) => {
  * @returns {JSX.Element} The rendered ParentFields component.
  */
 export const ParentFields = ({ currData, setCurrData }) => {
-  console.log("Render ParentFields")
+  console.log("Parent data")
+  const heading = "Metadata";
   const recordLookup = useStore(state => state.recordLookup);
   const [parent, setParent] = useState(null);  
 
@@ -172,9 +249,30 @@ export const ParentFields = ({ currData, setCurrData }) => {
     );
   }, [currData]);
 
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewSingleSelect
+          label="Parent Type"
+          value={currData?.parent_type}
+          options={parent_types}
+          optionLabel="label"
+          optionValue="value"
+        />
+        <ViewSingleSelect
+          label="Parent record"
+          value={currData?.parent}
+          options={recordLookup}
+          optionLabel="label"
+          optionValue="value"
+          link={parent && `../${parent.label}`}
+        />
+      </DataSubView>
+    );
+  }
 
   return (
-    <DataSubEntry heading={"Parent data"}>
+    <DataSubEntry heading={heading}>
       <Grid size={{ xs: 12, sm: 6 }}>
         <SingleSelect
           name="parent_type"
@@ -229,6 +327,7 @@ export const ParentFields = ({ currData, setCurrData }) => {
  */
 export const ResourceFields = ({ currData, setCurrData, type }) => {
   console.log("Render ResourceFields")
+  const heading = "Resource Data";
 
   useEffect(() => {
     if (type === 'Website' && currData.link === undefined) {
@@ -236,8 +335,31 @@ export const ResourceFields = ({ currData, setCurrData, type }) => {
     }
   }, [type, currData, setCurrData]);
 
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewCheck
+          label="External media?"
+          value={currData?.link}
+        />
+        { currData?.link ? (
+          <ViewText
+            label="URL"
+            value={currData?.url}
+            link={currData?.url}
+          />
+        ) : (
+          <ViewText
+            label="Filename"
+            value={currData?.filename}
+          />
+        )}
+      </DataSubView>
+    );
+  }
+
   return (
-    <DataSubEntry heading={"Resource Data"} >
+    <DataSubEntry heading={heading} >
       <Grid size={{ xs: 3 }} >
         <CheckInput
           name="link"
@@ -246,7 +368,7 @@ export const ResourceFields = ({ currData, setCurrData, type }) => {
           setCurrData={setCurrData}
         />
       </Grid>
-      { currData?.link && (
+      { currData?.link ? (
         <Grid size={{ xs: 9 }} >
           <InputText
             name="url"
@@ -255,14 +377,23 @@ export const ResourceFields = ({ currData, setCurrData, type }) => {
             onBlur={(data) => handleInputChange(data, currData, setCurrData)}
           />
         </Grid>
-      )}
-      {!currData?.link && (
-        <Grid size={{ xs: 12 }}>
-          <Typography variant="subtitle1">
-            Upload file
-          </Typography>
-          <UploadForm currData={currData} setCurrData={setCurrData} />
-        </Grid>
+      ) : (
+        <>
+          <Grid size={{ xs: 12, sm: 9, md: 9 }}>
+            <InputText
+              name="filename"
+              label="Filename"
+              value={currData?.filename}
+              onBlur={(data) => handleInputChange(data, currData, setCurrData)}
+            />
+          </Grid>
+          <Grid size={{ xs: 12 }}>
+            <Typography variant="subtitle1">
+              Upload file
+            </Typography>
+            <UploadForm currData={currData} setCurrData={setCurrData} />
+          </Grid>
+        </>
       )}
     </DataSubEntry>
   );

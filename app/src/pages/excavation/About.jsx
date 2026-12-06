@@ -16,7 +16,7 @@ const About = () => {
       />
       <PageContent>
         <FullPage>
-          <Typography variant="subtitle1"  >
+          <Typography variant="subtitle1" >
             This is the web frontend for the excavations on Dhaskalio and Keros. 
           </Typography>
         </FullPage>

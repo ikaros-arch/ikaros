@@ -1,43 +1,58 @@
-import React, { useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import { useStore } from 'services/store';
-import { useDataLoader } from 'hooks/useDataLoader';
-import useCrudActions from 'hooks/useCrudActions';
+import React from 'react';
+import { isMobile } from 'react-device-detect';
 import PageHeader from 'components/layout/PageHeader';
 import TableDrawer from 'components/layout/TableDrawer';
-import LeftEmpty from '@/components/sheets/excavation/LeftEmpty';
 import { PageContent, HalfPage } from "components/layout/Sheets";
+import { NavLeft, menuDefs } from 'components/layout/NavMenu';
 
-const SubClassPage = ({ IconComponent, title, apiTable, LeftComponent, RightComponent, listColumns, listTable, subCol }) => {
-  let { id } = useParams(); // Grabs the uuid from the URL
-  const { loadCurrData } = useDataLoader();
-  const currData = useStore(state => state.currContext);
-  const setCurrData = useStore(state => state.setCurrContext);
-  const setTableOpen = useStore(state => state.setTableOpen);
-
-  useCrudActions({
-    setSelectedRowData: setCurrData,
-    selectedRowData: currData,
-    viewTable: apiTable,
-    editTable: apiTable
-  });
-
-  useEffect(() => {
-    loadCurrData(id, apiTable, currData, setCurrData);
-  }, [id]);
+const SubClassPage = ({
+  IconComponent,
+  title,
+  type,
+  LeftComponent,
+  RightComponent,
+  listColumns,
+  listTable,
+  subCol,
+  NewComp = false,
+  ListComp = false,
+  leftMenuItems = [menuDefs.form],
+  currData,
+  setCurrData,
+  paginated = false,
+  paginatedProps,
+}) => {
+  console.log("Render SubClassPage");
 
   return (
     <>
-      <PageHeader IconComponent={IconComponent} title={title} setTableOpen={setTableOpen} />
+      <PageHeader
+        IconComponent={IconComponent}
+        title={title}
+        currData={currData}
+        listTable={listTable}
+        paginated={paginated}
+      />
       <PageContent>
         <HalfPage>
-          {currData ? <LeftComponent currData={currData} setCurrData={setCurrData} /> : <LeftEmpty />}
+          <div id="form" style={{ height: '100%' }}>
+            <LeftComponent currData={currData} setCurrData={setCurrData} NewComp={NewComp} />
+          </div>
+          {isMobile && leftMenuItems && leftMenuItems.length > 0 &&
+            <NavLeft menuItems={leftMenuItems} />
+          }
         </HalfPage>
         <HalfPage>
-          <RightComponent currData={currData} setCurrData={setCurrData} parent={title} />
+          <RightComponent currData={currData} setCurrData={setCurrData} parent={type ? type : title} />
         </HalfPage>
       </PageContent>
-      <TableDrawer columns={listColumns} listTable={listTable} subCol={subCol} />
+      <TableDrawer
+        columns={listColumns}
+        listTable={listTable}
+        subCol={subCol}
+        paginated={paginated}
+        paginatedProps={paginatedProps}
+      />
     </>
   );
 };

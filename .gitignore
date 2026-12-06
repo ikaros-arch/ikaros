@@ -43,8 +43,20 @@ letsencrypt/*
 nginx-data/*
 postgres-data/*
 iiif/*
-wiki/*
+#wiki/*
 geoserver/data/*
 geoserver/additional_libs/*
 pgadmin/data/*
 /.vscode
+
+# Mac system files
+.DS_Store
+publication-extractor/import
+
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Raw dumps and exports for the public schema (#120): reviewed, never committed
+release/input/

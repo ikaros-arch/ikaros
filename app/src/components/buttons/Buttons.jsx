@@ -1,7 +1,7 @@
 import React from 'react';
 import { styled } from '@mui/material/styles';
 import { useNavigate  } from 'react-router-dom';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import Typography from '@mui/material/Typography';
 import WindRose from 'assets/svg/WindRose';
 import Card from "@mui/material/Card";
@@ -39,7 +39,7 @@ export const DirectionButtons = ({currData, setCurrData}) => {
 
   const onTriangleClick = (event) => {
     let updatedData = { ...currData, 'direction': event.target.id };
-    setCurrData(updatedData);    
+    setCurrData(updatedData);
     console.log('Heading ' + event.target.id + '!');
   };
 
@@ -50,7 +50,7 @@ export const DirectionButtons = ({currData, setCurrData}) => {
 
         <Triangle id="S" filled={currData?.direction === 'S'} points="128,128 0,128 64,64" onClick={onTriangleClick} />
         <Triangle id="W" filled={currData?.direction === 'W'} points="0,128 0,0 64,64" onClick={onTriangleClick} />
-        <WindRose />        
+        <WindRose />
     </svg>
   );
 }
@@ -64,7 +64,7 @@ export const AddPhoto = () => {
           <AddPhotoAlternateIcon sx={{ fontSize: 60 }} />
           <Typography gutterBottom variant="h5" component="p">
             Add Photo
-          </Typography>                  
+          </Typography>
         </CardContent>
       </CardActionArea>
     </Card> 
@@ -80,11 +80,11 @@ export const AddFind = () => {
           <ScatterPlotIcon sx={{ fontSize: 60 }} />
           <Typography gutterBottom variant="h5" component="p">
             Add Find
-          </Typography>                  
+          </Typography>
         </CardContent>
       </CardActionArea>
     </Card> 
-  )        
+  )
 }
 export const AddGeometry = () => {
   const navigate = useNavigate();
@@ -95,11 +95,11 @@ export const AddGeometry = () => {
           <AddchartIcon sx={{ fontSize: 60 }} />
           <Typography gutterBottom variant="h5" component="p">
             Add Geometry
-          </Typography>                  
+          </Typography>
         </CardContent>
       </CardActionArea>
     </Card>
-  )     
+  )
 }
 export const AddPoI = () => {
   const navigate = useNavigate();
@@ -110,11 +110,11 @@ export const AddPoI = () => {
           <ArtTrackIcon sx={{ fontSize: 60 }} />
           <Typography gutterBottom variant="h5" component="p">
             Add PoI
-          </Typography>                  
+          </Typography>
         </CardContent>
       </CardActionArea>
     </Card>
-  )     
+  )
 }
 export const AddLanduse = ({currData, setCurrData}) => {
   const navigate = useNavigate();
@@ -125,60 +125,60 @@ export const AddLanduse = ({currData, setCurrData}) => {
           <AgricultureIcon sx={{ fontSize: 60 }} />
           <Typography gutterBottom variant="h5" component="p">
             Add Landuse
-          </Typography>                  
+          </Typography>
         </CardContent>
       </CardActionArea>
     </Card> 
-  )      
+  )
 }
 export const AddFeature = () => {
   const navigate = useNavigate();
-  return (  
+  return (
     <Card >
       <CardActionArea>
         <CardContent onClick={() => handlePress(navigate, '/surv_feature/select')}>
           <AttractionsIcon sx={{ fontSize: 60 }} />
           <Typography gutterBottom variant="h5" component="p">
             Add Feature
-          </Typography>                  
+          </Typography>
         </CardContent>
       </CardActionArea>
     </Card> 
-  )      
+  )
 }
 export const AddGrid = () => {
   const navigate = useNavigate();
-  return (  
+  return (
     <Card >
       <CardActionArea>
         <CardContent onClick={() => handlePress(navigate, '/surv_grid/select')}>
           <BorderAllIcon sx={{ fontSize: 60 }} />
           <Typography gutterBottom variant="h5" component="p">
             Add Grid
-          </Typography>                  
+          </Typography>
         </CardContent>
       </CardActionArea>
-    </Card>  
-  )     
+    </Card>
+  )
 }
 export const AddScape = () => {
   const navigate = useNavigate();
-  return (  
+  return (
     <Card >
       <CardActionArea>
         <CardContent onClick={() => handlePress(navigate, '/surv_scape/select')}>
           <LandscapeIcon sx={{ fontSize: 60 }} />
           <Typography gutterBottom variant="h5" component="p">
             Add Feature
-          </Typography>                  
+          </Typography>
         </CardContent>
       </CardActionArea>
-    </Card>  
-  )     
-}    
+    </Card>
+  )
+}
 export const OpenTable = () => {
   const setTableOpen = useStore(state => state.setTableOpen);
-  return (  
+  return (
     <Card >
       <CardActionArea>
         <CardContent onClick={() => setTableOpen(true)}>
@@ -188,12 +188,12 @@ export const OpenTable = () => {
           </Typography>
         </CardContent>
       </CardActionArea>
-    </Card>  
-  )     
+    </Card>
+  )
 }
 export const AddNew = () => {
   const navigate = useNavigate();
-  return (  
+  return (
     <Card >
       <CardActionArea>
         <CardContent onClick={() => handlePress(navigate, 'select')}>
@@ -203,8 +203,8 @@ export const AddNew = () => {
           </Typography>
         </CardContent>
       </CardActionArea>
-    </Card>  
-  )     
+    </Card>
+  )
 }
 /**
  * Component to navigate to the previousitem in a list.
@@ -239,7 +239,7 @@ export const GoPrev = ({currData, setCurrData, list}) => {
     setCurrData(list[newIndex].uuid);
   };
 
-  return (  
+  return (
     <Card >
       <CardActionArea>
         <CardContent 
@@ -247,8 +247,8 @@ export const GoPrev = ({currData, setCurrData, list}) => {
           <NavigateBeforeIcon sx={{ fontSize: 90 }} />
         </CardContent>
       </CardActionArea>
-    </Card>  
-  )     
+    </Card>
+  )
 }
 /**
  * Component to navigate to the next item in a list.
@@ -281,15 +281,15 @@ export const GoNext = ({currData, setCurrData, list}) => {
     setCurrData(list[newIndex].uuid);
   };
 
-  return (  
+  return (
     <Card >
       <CardActionArea>
         <CardContent onClick={() => navigateData('prev')}>
           <NavigateNextIcon sx={{ fontSize: 90 }} />
         </CardContent>
       </CardActionArea>
-    </Card>    
-  )    
+    </Card>
+  )
 }
 
 export const GetLocation = ({currData, setCurrData}) => {
@@ -302,7 +302,7 @@ export const GetLocation = ({currData, setCurrData}) => {
         }
       }
       let updatedData = { ...currData, 'geom': geoJsonPosition };
-      setCurrData(updatedData);      
+      setCurrData(updatedData);
       console.log(geoJsonPosition);
     } catch (error) {
       console.error(error);
@@ -316,10 +316,10 @@ export const GetLocation = ({currData, setCurrData}) => {
           <AddLocationIcon sx={{ fontSize: 60 }} />
           <Typography gutterBottom variant="h5" component="p">
             Get location
-          </Typography>                  
+          </Typography>
         </CardContent>
       </CardActionArea>
-    </Card>  
+    </Card>
   )
 }
 
@@ -335,26 +335,32 @@ export const AreaFilters = ({filters, setFilters}) => {
         <Checkbox
           checked={filters.status}
           onChange={(event) => handleFilterChange({ status: event.target.checked })}
-          inputProps={{ 'aria-label': 'controlled' }}
           sx={{ '& .MuiSvgIcon-root': { fontSize: 60, }, }}
+          slotProps={{
+            input: { 'aria-label': 'controlled' }
+          }}
         />
       } label="Include walked tracts?" />
       <FormControlLabel control={
         <Checkbox
           checked={filters.areaA}
           onChange={(event) => handleFilterChange({ areaA: event.target.checked })}
-          inputProps={{ 'aria-label': 'controlled' }}
           sx={{ '& .MuiSvgIcon-root': { fontSize: 60, }, }}
+          slotProps={{
+            input: { 'aria-label': 'controlled' }
+          }}
         />
-      } label="Include Melanes?" />     
+      } label="Include Melanes?" />
       <FormControlLabel control={
         <Checkbox
           checked={filters.areaB}
           onChange={(event) => handleFilterChange({ areaB: event.target.checked })}
-          inputProps={{ 'aria-label': 'controlled' }}
           sx={{ '& .MuiSvgIcon-root': { fontSize: 60, }, }}
+          slotProps={{
+            input: { 'aria-label': 'controlled' }
+          }}
         />
-      } label="Include Apollonas?" />                               
-    </FormGroup> 
-  )
+      } label="Include Apollonas?" />
+    </FormGroup>
+  );
 }

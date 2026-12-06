@@ -10,7 +10,7 @@ import traverse from '@babel/traverse';
 // Path to the src directory
 const srcDir = path.resolve(__dirname, '../../src');
 
-// Aliases from your vite.config.js
+// Aliases from your vite.config.mjs
 const aliases = {
   '@': '/src',
   'assets': '/src/assets',
@@ -235,7 +235,9 @@ function findActualFile(absolutePath) {
   return null;
 }
 
-describe('Utility function export validation', () => {
+// Scans the whole source tree: on a cold run (first run after an install) that
+// can exceed the 5 s default test timeout, so this suite gets 30 s.
+describe('Utility function export validation', { timeout: 30_000 }, () => {
   it('All imported utility functions should be properly exported from their source files', () => {
     const files = getAllFiles(srcDir);
     const missingExports = [];

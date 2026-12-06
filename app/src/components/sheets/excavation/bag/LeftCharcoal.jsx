@@ -8,9 +8,19 @@ import {
   InventoryFields,
   BagFields
 } from 'components/input/excavation/BagFields';
+import { BagDetailFields } from 'components/input/excavation/SpecialistFields';
 import { LeftStack, DataEntry } from "components/layout/Sheets";
+import useCrudActions from 'hooks/useCrudActions';
+import { useMenuAccess } from 'hooks/useMenuAccess';
 
-const LeftCharcoal = ({ currData, setCurrData }) => {
+const LeftCharcoal = ({ currData, setCurrData, NewComp }) => {
+  const { canEdit, canCreate } = useMenuAccess('bag.charcoal', currData);
+  useCrudActions({
+    setSelectedRowData: setCurrData,
+    selectedRowData: currData,
+    viewTable: 'edit_bag_charcoal',
+    editTable: canEdit ? 'edit_bag_charcoal' : undefined
+  });
 
   const leftMenuItems = [
     menuDefs.baginfo,
@@ -19,15 +29,16 @@ const LeftCharcoal = ({ currData, setCurrData }) => {
   ];
 
   return (
-    <LeftStack currData={currData} menuItems={leftMenuItems} loading >
+    <LeftStack currData={currData} menuItems={leftMenuItems} NewComp={NewComp} loading readOnly={!canEdit} canCreate={canCreate} >
       <DataEntry id="baginfo" >
-        <InventoryFields currData={currData} setCurrData={setCurrData} />
-        <BagFields currData={currData} setCurrData={setCurrData} />
+        <InventoryFields currData={currData} setCurrData={canEdit ? setCurrData : undefined} />
+        <BagFields currData={currData} setCurrData={canEdit ? setCurrData : undefined} />
       </DataEntry>
       <DataEntry id="gendesc" >
-        <DescriptionFields currData={currData} setCurrData={setCurrData} />
+        <DescriptionFields currData={currData} setCurrData={canEdit ? setCurrData : undefined} />
       </DataEntry>
       <DataEntry id="bagdetails" >
+        <BagDetailFields currData={currData} setCurrData={canEdit ? setCurrData : undefined} />
       </DataEntry>
     </LeftStack>
   );

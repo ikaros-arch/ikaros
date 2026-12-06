@@ -1,5 +1,5 @@
 import React from 'react';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import TextField from '@mui/material/TextField';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
@@ -7,7 +7,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import FormControl from '@mui/material/FormControl';
 import FormLabel from '@mui/material/FormLabel';
 import Autocomplete from '@mui/material/Autocomplete';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { 
   handleInputChange, 
   handleAutocompleteChange, 
@@ -19,7 +19,9 @@ const SurveyPotFind = ({ currData, setCurrData }) => {
 
   return (
     <>
-      <Grid size={{ xs: 6, sm: 3, md: 3, lg: 2 }} order={{ xs: 2, sm: 2 }}>        
+      <Grid size={{ xs: 6, sm: 3, md: 3, lg: 2 }} sx={{
+        order: { xs: 2, sm: 2 }
+      }}>        
         <TextField
           label="Tract"
           variant="outlined"
@@ -39,7 +41,9 @@ const SurveyPotFind = ({ currData, setCurrData }) => {
           onChange={handleInputChange} // input change handler
         />   
       </Grid>
-      <Grid size={{ xs: 12, sm: 12 }} order={{ xs: 5 }}>
+      <Grid size={{ xs: 12, sm: 12 }} sx={{
+        order: { xs: 5 }
+      }}>
         <FormControl>
           <FormLabel id="type-group-label">Type</FormLabel>
           <RadioGroup
@@ -65,7 +69,9 @@ const SurveyPotFind = ({ currData, setCurrData }) => {
           </RadioGroup>
         </FormControl>
       </Grid>
-      <Grid size={{ xs: 6, sm: 4 }} order={{ xs: 6 }}>
+      <Grid size={{ xs: 6, sm: 4 }} sx={{
+        order: { xs: 6 }
+      }}>
         <Autocomplete
           style={{ flex: 1 }}
           disablePortal
@@ -77,8 +83,10 @@ const SurveyPotFind = ({ currData, setCurrData }) => {
           onChange={(event, newValue) => handleAutocompleteChange(event, newValue, 'recorder_uuid', currData, setCurrData)}
           renderInput={(params) => <TextField {...params} label="Recorder" />}
         />
-      </Grid>       
-      <Grid size={{ xs: 12 }} order={{ xs: 6 }}>        
+      </Grid>
+      <Grid size={{ xs: 12 }} sx={{
+        order: { xs: 6 }
+      }}>        
         <TextField
           label="Find Description"
           variant="outlined"
@@ -91,7 +99,9 @@ const SurveyPotFind = ({ currData, setCurrData }) => {
           onChange={handleInputChange} // input change handler
         />       
       </Grid>
-      <Grid size={{ xs: 12 }} order={{ xs: 6 }}>        
+      <Grid size={{ xs: 12 }} sx={{
+        order: { xs: 6 }
+      }}>        
         <TextField
           label="Filename"
           variant="outlined"
@@ -101,9 +111,11 @@ const SurveyPotFind = ({ currData, setCurrData }) => {
           value={walkers} // controlled input value
           onChange={handleInputChange} // input change handler
         />       
-      </Grid>                             
-      <Grid size={{ xs: 12 }} order={{ xs: 6 }}>    
-      </Grid>           
+      </Grid>
+      <Grid size={{ xs: 12 }} sx={{
+        order: { xs: 6 }
+      }}>    
+      </Grid>
     </>
   );
 };

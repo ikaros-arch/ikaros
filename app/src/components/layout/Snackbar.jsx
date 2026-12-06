@@ -1,7 +1,7 @@
 import React from 'react';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 
 export const ActionSnack = () => {
   const snackbarOpen = useStore(state => state.snackbarOpen);
@@ -24,7 +24,9 @@ export const ActionSnack = () => {
           horizontal: 'right',
         }}
         open={snackbarOpen}
-        autoHideDuration={3000}
+        // `persist`: a message the user has to act on stays until closed
+        // (e.g. a number clash found after sync, Phase I.2 WP5).
+        autoHideDuration={snackbarData.actionType === "announcement" || snackbarData.persist ? undefined : 3000}
         onClose={handleClose}
       >
         <Alert

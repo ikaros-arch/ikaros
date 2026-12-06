@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 
 
 const UploadForm = ({ currData, setCurrData }) => {

@@ -1,16 +1,33 @@
 import React from 'react';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import { InputText } from 'components/input/InputFields';
+import {
+  ViewText
+} from 'components/visualisations/ViewFields';
 import { 
   handleInputChange, 
 } from 'helpers/buttonActions';
-import { DataSubEntry } from 'components/layout/Sheets';
+import { DataSubEntry, DataSubView } from 'components/layout/Sheets';
 
 const LitFields = ({ currData, setCurrData }) => {
   console.log("Render LiteraryFields")
-
+  const heading = "Source data";
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewText
+          label="Author"
+          value={currData?.lit_author}
+        />
+        <ViewText
+          label="Document"
+          value={currData?.lit_doc}
+        />
+      </DataSubView>
+    );
+  }
   return (
-    <DataSubEntry heading={"Source data"} >
+    <DataSubEntry heading={heading} >
       <Grid size={{ xs: 12, sm: 12, md: 6, xl: 6 }} >
         <InputText
           label="Author"

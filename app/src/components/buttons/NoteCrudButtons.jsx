@@ -4,7 +4,7 @@ import { isMobile } from 'react-device-detect';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import CardActionArea from '@mui/material/CardActionArea';
@@ -15,10 +15,10 @@ import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import AddIcon from '@mui/icons-material/Add';
 import SendIcon from '@mui/icons-material/Send';
 import ConfirmationDialog from '@/components/modals/ConfirmationDialog';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { makeRequest } from 'services/query';
 
-const CrudButtons = ({ currNoteId, currData, navigate, activeActor, editTable }) => {
+const CrudButtons = ({ currNoteId, currData, navigate, activeActor, editTable, readOnly }) => {
   const [openDialog, setOpenDialog] = useState(false);
   const [dialogConfig, setDialogConfig] = useState({});
   const buttonAction = useStore(state => state.buttonAction);
@@ -26,17 +26,19 @@ const CrudButtons = ({ currNoteId, currData, navigate, activeActor, editTable })
   const setSnackbarOpen = useStore(state => state.setSnackbarOpen);
   const setSnackbarData = useStore(state => state.setSnackbarData);
 
+  if (readOnly) return null;
+
   const handleSave = async () => {
     console.log('Save');
 
     if(currNoteId){
         try {
-            const updateData = {...currData, updated_at: formatISO(new Date()), updated_by: activeActor?.uuid || null};
+            const updateData = {...currData, updated_at: formatISO(new Date()), updated_by: activeActor || null};
             const updatedRow = await makeRequest(
-                                      'PATCH', 
+                                      'PATCH',
                                       `${editTable}?uuid=eq.${currNoteId}`,
-                                      updateData, 
-                                      "Prefer: return=representation"
+                                      updateData,
+                                      { Prefer: "return=representation" }
                                     );
             console.log('Data updated: ', updatedRow);
             setSnackbarData ({
@@ -55,12 +57,12 @@ const CrudButtons = ({ currNoteId, currData, navigate, activeActor, editTable })
          setSnackbarOpen(true)
     } else {
         try {
-            const updateData = {...currData, updated_at: formatISO(new Date()), updated_by: activeActor?.uuid || null};
+            const updateData = {...currData, updated_at: formatISO(new Date()), updated_by: activeActor || null};
             const updatedRow = await makeRequest(
-                                      'POST', 
+                                      'POST',
                                       `${editTable}`,
-                                      updateData, 
-                                      "Prefer: return=representation"
+                                      updateData,
+                                      { Prefer: "return=representation" }
                                     );
             console.log('Note sent: ', updatedRow);
             setSnackbarData ({
@@ -68,7 +70,7 @@ const CrudButtons = ({ currNoteId, currData, navigate, activeActor, editTable })
               "messageType": "success",
               "messageText": "Note sent."
             });
-            navigate(updatedRow.uuid);
+            navigate(`/Notes/${updatedRow.uuid}`);
           } catch (error) {
             console.log('Error saving data: ', error);
             setSnackbarData ({
@@ -85,7 +87,7 @@ const CrudButtons = ({ currNoteId, currData, navigate, activeActor, editTable })
       if(currNoteId){
         console.log('Delete note ', currNoteId);
         try {
-          const deletedRow = await makeRequest('DELETE', `${editTable}?uuid=eq.${currNoteId}`,'{}', "Prefer: return=representation");
+          const deletedRow = await makeRequest('DELETE', `${editTable}?uuid=eq.${currNoteId}`,'{}', { Prefer: "return=representation" });
           console.log("Row deleted: ", deletedRow[0].uuid)
           setSnackbarData ({
             "actionType": "delete",
@@ -93,7 +95,7 @@ const CrudButtons = ({ currNoteId, currData, navigate, activeActor, editTable })
             "messageText": "Note " + (deletedRow[0]?.entry_id ? deletedRow[0].entry_id : deletedRow[0].uuid) + " deleted."
           });
           setSnackbarOpen(true);
-          navigate('./');
+          navigate('/Notes');
         } catch (error) {
           console.log('Error deleting data: ', error);
           setSnackbarData ({
@@ -103,7 +105,7 @@ const CrudButtons = ({ currNoteId, currData, navigate, activeActor, editTable })
           });
         };
       } else{
-        navigate('./');
+        navigate('/Notes');
     }
   };
 
@@ -128,7 +130,7 @@ const CrudButtons = ({ currNoteId, currData, navigate, activeActor, editTable })
         description: "All unsaved changes will be lost.",
         confirmButtonText: "Revert",
         confirmButtonColor: "primary",
-        onConfirm: () => navigate(currNoteId ? currNoteId : './')
+        onConfirm: () => navigate(currNoteId ? `/Notes/${currNoteId}` : '/Notes')
       },
       delete: {
         title: "Delete note",
@@ -176,13 +178,19 @@ const CrudButtons = ({ currNoteId, currData, navigate, activeActor, editTable })
   }
 
   return (
-    <Grid container spacing={1} padding={1} sx={{ paddingTop: '22px' }}>
+    <Grid
+      container
+      spacing={1}
+      sx={{
+        padding: 1,
+        paddingTop: '22px'
+      }}>
       <Grid size={{ xs: 3, sm: 3, md: 3, lg: 2 }}>
         <Card >
           <CardActionArea>
             <CardContent 
               onClick={() => { handleOpenDialog('revert'); }} >
-              <SettingsBackupRestoreIcon  />
+              <SettingsBackupRestoreIcon />
               <Typography gutterBottom component="p">
                 Revert
               </Typography>
@@ -219,7 +227,7 @@ const CrudButtons = ({ currNoteId, currData, navigate, activeActor, editTable })
           <CardActionArea>
             <CardContent onClick={() => { handleOpenDialog('delete'); }}>
               <DeleteForeverIcon />
-              <Typography gutterBottom  component="p">
+              <Typography gutterBottom component="p">
                 Delete
               </Typography>
             </CardContent>

@@ -10,10 +10,16 @@ export const parsePostgresDateRange = (range) => {
         return [null, null];
     }
 
+    const isExclusiveEnd = range.endsWith(')'); // Check if the range is exclusive on the end
     const strippedRange = range.replace(/[\[\]\(\)]/g, '');
     const [startDateString, endDateString] = strippedRange.split(',');
     const startDate = new Date(startDateString);
     const endDate = new Date(endDateString);
+
+    // Subtract 1 day only if the range is exclusive on the end
+    if (endDate && isExclusiveEnd) {
+        endDate.setDate(endDate.getDate() - 1);
+    }
 
     return [startDate, endDate];
 };
@@ -33,10 +39,10 @@ export const formatToPostgresDateRange = ([startDate, endDate]) => {
     const start = isValidDate(startDate) ? startDate.toISOString().split('T')[0] : '';
     const end = isValidDate(endDate) ? endDate.toISOString().split('T')[0] : '';
   
-    return `[${start},${end})`;
+    // Return the formatted range inclusive of both start and end date - [start, end]
+    // instead of the standard exclusive end date [start, end)
+    return `[${start},${end}]`;
   };
-
-
 
 /**
  * Formats a date string by replacing 'BC' with ' BCE' and removing leading zeros.
@@ -196,3 +202,177 @@ export const dateSortComparator = (v1, v2, param1, param2) => {
     if (!string) return string; // Return the original string if it's empty
     return capitalizeFirstLetter(string).replace(/\s+/g, ''); // Capitalize and remove spaces
   }
+
+  /**
+ * Maps a value or array of values to their corresponding labels based on a provided options array.
+ *
+ * @param {string|Array} values - The value or array of values to map.
+ * @param {Array} options - The array of option objects containing value-label pairs.
+ * @param {string} [valueKey="value"] - The key in the option objects to match against values.
+ * @param {string} [labelKey="label"] - The key in the option objects to use as the label.
+ * @returns {Array|null} An array of labels corresponding to the input values, or null if no matches.
+ */
+export function mapValuesToLabels(values, options, valueKey = "value", labelKey = "label") {
+  if (!Array.isArray(options)) return null;
+  const valueArr = Array.isArray(values) ? values : values ? [values] : [];
+  const labels = valueArr
+    .map(val => {
+      const match = options.find(opt => opt[valueKey] === val);
+      return match ? match[labelKey] : null;
+    })
+    .filter(label => label); // Remove nulls
+  return labels.length > 0 ? labels : null;
+}
+
+
+/**
+ * Builds links by prepending a prefix to each label in the input data,
+ * and optianlly appending a suffix.
+ *
+ * @param {(string|string[])} inData - The input data, either a single string or an array of strings.
+ * @param {string} prefix - The prefix to prepend to each label.
+ * @param {string} [suffix] - An optional suffix to append to each label.
+ * @returns {(string|string[])} - A single string if inData is a string, or an array of strings if inData is an array.
+ */
+export const linkBuilder = (inData, prefix, suffix) => {
+  let link = ''
+  Array.isArray(inData)
+  ? link = inData.map(label => `${prefix}${label}${suffix || ''}`)
+  : link = `${prefix}${inData}${suffix || ''}`
+  return link;
+};
+
+/**
+ * Sorts an array of strings in a case-insensitive and numeric-aware manner.
+ *
+ * If the input is not an array, it returns the input unchanged.
+ *
+ * @param {string[]} arr - The array of strings to sort.
+ * @returns {string[]|any} A new sorted array of strings, or the original input if it is not an array.
+ */
+export const sortStringArray = (arr) =>
+  Array.isArray(arr)
+    ? [...arr].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+    : arr;
+
+
+/**
+ * Removes leading spaces from a string, including both HTML-coded spaces
+ * (e.g., &nbsp;, &#160;, &ensp;, &emsp;, &thinsp;) and Unicode whitespace
+ * characters (including NBSP, thin spaces, ZWSP, BOM, etc.).
+ *
+ * @param {string} s - The input string to trim leading spaces from.
+ * @returns {string} The string with leading spaces removed.
+ */
+export const trimLeadingSpaces = (s) => {
+  if (!s) return s;
+  // Remove leading HTML-coded spaces if present as literal text
+  s = s.replace(/^((?:&nbsp;|&#160;|&ensp;|&emsp;|&thinsp;)+)+/gi, '');
+  // Remove leading Unicode whitespace (incl. NBSP, thin spaces, ZWSP, BOM)
+  return s.replace(/^[\s\u00A0\u1680\u180E\u2000-\u200A\u202F\u205F\u3000\u200B\uFEFF]+/, '');
+};
+
+
+// String-only date helpers (proleptic Gregorian, supports BC/AD via suffix and astronomical year math)
+
+/**
+ * Pads a given number with a leading zero if it is less than 10.
+ *
+ * @param {number|string} n - The number or string to pad.
+ * @returns {string} The padded string representation of the input.
+ */
+function pad2(n) { return String(n).padStart(2, '0'); }
+function pad4(n) { return String(n).padStart(4, '0'); }
+
+/**
+ * Parses a date string in "YYYY-MM-DD" format into an object with year, month, and day.
+ *
+ * @param {string} str - The date string to parse, formatted as "YYYY-MM-DD".
+ * @returns {{ y: number, m: number, d: number }} An object containing the year (`y`), month (`m`), and day (`d`) as numbers.
+ */
+function parseYMD(str) {
+  // str: "YYYY-MM-DD"
+  const [y, m, d] = str.split('-').map(s => parseInt(s, 10));
+  return { y, m, d };
+}
+
+/**
+ * Returns the number of days in a given month for a specified year.
+ *
+ * @param {number} astroYear - The year to check (e.g., 2024).
+ * @param {number} m - The month number (1 for January, 2 for February, ..., 12 for December).
+ * @returns {number} The number of days in the specified month.
+ */
+function daysInMonth(astroYear, m) {
+  const isLeap = (y) => (y % 400 === 0) || (y % 4 === 0 && y % 100 !== 0);
+  const dim = [0,31,28,31,30,31,30,31,31,30,31,30,31];
+  if (m === 2 && isLeap(astroYear)) return 29;
+  return dim[m];
+}
+
+/**
+ * Converts a year and era (AD/BC) to astronomical year numbering.
+ *
+ * Astronomical year numbering:
+ * - AD years are unchanged.
+ * - BC years: 1 BC becomes 0, 2 BC becomes -1, etc.
+ *
+ * @param {number} y - The year to convert.
+ * @param {'AD'|'BC'} era - The era of the year ('AD' or 'BC').
+ * @returns {number} The astronomical year.
+ */
+function toAstroYear(y, era) {
+  // AD: y -> y; BC: 1 BC->0, 2 BC->-1, ...
+  return era === 'AD' ? y : -(y - 1);
+}
+
+/**
+ * Converts an astronomical year to a human-readable year and era (BC/AD).
+ *
+ * Astronomical years use 0 for 1 BC, -1 for 2 BC, etc.
+ * This function returns an object with the year and the era ('BC' or 'AD').
+ *
+ * @param {number} astroY - The astronomical year to convert.
+ * @returns {{ year: number, era: 'BC' | 'AD' }} An object containing the converted year and era.
+ */
+function fromAstroYear(astroY) {
+  if (astroY <= 0) return { year: 1 - astroY, era: 'BC' };
+  return { year: astroY, era: 'AD' };
+}
+
+/**
+ * Adds or subtracts a number of days to a date string in the format 'YYYY-MM-DD', considering era and padding.
+ *
+ * @param {string} dateStr - The input date string in 'YYYY-MM-DD' format.
+ * @param {string} era - The era associated with the date.
+ * @param {number} delta - The number of days to add (positive) or subtract (negative).
+ * @param {boolean} padding - Whether to pad the year to 4 digits.
+ * @returns {{ date: string, era: string }} An object containing the new date string and its era.
+ */
+export function addDaysString(dateStr, era, delta, padding) {
+  if (!dateStr) return { date: dateStr, era };
+  let { y, m, d } = parseYMD(dateStr);
+  let ay = toAstroYear(y, era);
+  if (delta > 0) {
+    for (let i = 0; i < delta; i++) {
+      d += 1;
+      const dim = daysInMonth(ay, m);
+      if (d > dim) {
+        d = 1; m += 1;
+        if (m > 12) { m = 1; ay += 1; }
+      }
+    }
+  } else if (delta < 0) {
+    for (let i = 0; i < -delta; i++) {
+      d -= 1;
+      if (d < 1) {
+        m -= 1;
+        if (m < 1) { m = 12; ay -= 1; }
+        d = daysInMonth(ay, m);
+      }
+    }
+  }
+  const { year, era: outEra } = fromAstroYear(ay);
+  const out = `${padding ? pad4(year) : String(year)}-${pad2(m)}-${pad2(d)}`;
+  return { date: out, era: outEra };
+}

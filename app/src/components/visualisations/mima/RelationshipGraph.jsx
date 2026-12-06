@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import cytoscape from 'cytoscape';
 import dagre from 'cytoscape-dagre';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import {
   goToRecord
 } from 'helpers/buttonActions';
@@ -23,7 +23,7 @@ const RelationshipGraph = ({ rels, currUUID = '' }) => {
 
   useEffect(() => {
     if (rels.length > 0){
-      console.log(rels);
+      // console.log(rels);
       const nodesMap = {};
       const elements = [];
       // First, create a unique set of nodes
@@ -44,7 +44,7 @@ const RelationshipGraph = ({ rels, currUUID = '' }) => {
         if (id) {
           elements.push({
               data: { id, label }
-          });          
+          });
         }
       });
       // Then, create the edges
@@ -95,7 +95,7 @@ const RelationshipGraph = ({ rels, currUUID = '' }) => {
                 } else {
                   return 'diamond'; // Default shape
                 }
-              },              
+              },
               'width': '4em',
               'height': '2em'
             }
@@ -141,7 +141,7 @@ const RelationshipGraph = ({ rels, currUUID = '' }) => {
               'text-halign': 'center',
               'text-margin-y':'-0.5em'
             }
-          },            
+          },
           {
             selector: 'edge',
             style: {
@@ -166,17 +166,17 @@ const RelationshipGraph = ({ rels, currUUID = '' }) => {
               'color': '#000', // Text color
               'edge-text-rotation': 'autorotate', // Other possible rotation settings
               'text-valign': 'center',
-              'text-halign': 'center'              
+              'text-halign': 'center'
             }
           }
         ],
         layout: {
           name: 'dagre'
-        }          
+        }
       });
       cy.on('tap', 'node', function(event){
         goToRecord(navigate, event.target.data('label'))
-      });      
+      });
     }
   }, [rels]);
 

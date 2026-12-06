@@ -79,7 +79,9 @@ const stylingApproaches = {
   MUI_STYLING: 'Material-UI styling'
 };
 
-describe('CSS/Styling Analysis', () => {
+// Scans the whole source tree: on a cold run (first run after an install) that
+// can exceed the 5 s default test timeout, so this suite gets 30 s.
+describe('CSS/Styling Analysis', { timeout: 30_000 }, () => {
   it('should not have unused style imports', () => {
     const unusedStyles = findUnusedStyleImports();
     

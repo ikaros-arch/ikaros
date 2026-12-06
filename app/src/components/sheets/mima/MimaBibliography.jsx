@@ -2,7 +2,7 @@ import React, { useEffect, useState, lazy, useRef } from 'react';
 import Cite from "citation-js";
 import { formatISO } from 'date-fns';
 import { Paper } from '@mui/material';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardActionArea from '@mui/material/CardActionArea';
@@ -11,13 +11,14 @@ import IconButton from '@mui/material/IconButton';
 import Edit from '@mui/icons-material/Edit';
 import Delete from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { makeRequest } from 'services/query';
 import { ScrollSheet } from 'components/layout/Sheets';
+import { linkifyText } from 'helpers/renderers';
 
 const NewBibliographyModal = lazy(() => import('components/Modals').then(module => ({ default: module.NewBibliographyModal })));
 
-export const Bibliography = ({ currBiblio, currUUID, parent }) => {
+export const Bibliography = ({ currBiblio, currUUID, updateParent, query, fieldName = 'bibliography' }) => {
   console.log("Render Bibliography");
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState(false);
@@ -29,6 +30,7 @@ export const Bibliography = ({ currBiblio, currUUID, parent }) => {
   const setSnackbarData = useStore((state) => state.setSnackbarData);
   const activeActor = useStore((state) => state.activeActor);
   const formattedBiblio = useRef(null);
+  const editMode = useStore(state => state.editMode);
 
   useEffect(() => {
     if (currBiblio) {
@@ -37,10 +39,11 @@ export const Bibliography = ({ currBiblio, currUUID, parent }) => {
   }, [currBiblio]);
 
   useEffect(() => {
+    // console.log("Bibliography useEffect", bibliography);
     if (bibliography) {
       const newFormattedHtml = bibliography.format("bibliography", {
         format: "html",
-        template: "apa",
+        style: "apa",
       });
       setFormattedHtml(newFormattedHtml);
     }
@@ -98,18 +101,29 @@ export const Bibliography = ({ currBiblio, currUUID, parent }) => {
   const saveData = async (updatedBibliography = bibliography) => {
     console.log("Saving Bibliography");
     try {
-      const combinedBiblio = updatedBibliography.add(newData.format("data"));
-      console.log(combinedBiblio);
+      // Get arrays of objects
+      const biblioArray = updatedBibliography.format('data', { format: 'object' });
+      const newEntryArray = newData.format('data', { format: 'object' });
+
+      let finalArray = biblioArray;
+
+      // If newData is not empty, update or add the entry
+      if (newEntryArray.length) {
+        const newEntry = newEntryArray[0];
+        const filtered = biblioArray.filter(entry => entry.id !== newEntry.id);
+        finalArray = [...filtered, newEntry];
+      }
+
       const updateData = {
-        bibliography: combinedBiblio.format("data"),
+        [fieldName]: finalArray,
         updated_at: formatISO(new Date()),
         updated_by: activeActor?.uuid || null,
       };
       const updatedRow = await makeRequest(
         "PATCH",
-        `edit_bibliography?uuid=eq.${currUUID}`,
+        query ? query : `edit_bibliography?uuid=eq.${currUUID}`,
         updateData,
-        "Prefer: return=representation"
+        { Prefer: "return=representation" }
       );
       console.log("Bibliography updated: ", updatedRow);
       setSnackbarData({
@@ -117,7 +131,9 @@ export const Bibliography = ({ currBiblio, currUUID, parent }) => {
         messageType: "success",
         messageText: "Bibliography saved.",
       });
-      setBibliography(new Cite(combinedBiblio.data));
+      if (updateParent) {
+        updateParent(finalArray)
+      }
     } catch (error) {
       console.log("Error saving data: ", error);
       setSnackbarData({
@@ -131,6 +147,26 @@ export const Bibliography = ({ currBiblio, currUUID, parent }) => {
     setNewData(new Cite());
     setOpen(false);
   };
+
+  if (!editMode && !currBiblio) {
+    return null; // If not in edit mode and no bibliography, return null
+  }
+
+  if (!editMode) {
+    return (
+      <ScrollSheet id="biblio" heading={'Bibliography'} scrollable>
+        <Grid container spacing={2}>
+          {citations.map((citation) => (
+            <Grid size={{ xs: 12 }} key={citation.id}>
+              <Paper sx={{ padding: "16px" }}>
+                {linkifyText(citation.text)}
+              </Paper>
+            </Grid>
+          ))}
+        </Grid>
+      </ScrollSheet>
+    );
+  }
 
   if (!currBiblio) {
     return (
@@ -176,7 +212,7 @@ export const Bibliography = ({ currBiblio, currUUID, parent }) => {
             {citations.map((citation) => (
               <Grid size={{ xs: 12 }} key={citation.id}>
                 <Paper sx={{ padding: "16px" }}>
-                  {citation.text}
+                  {linkifyText(citation.text)}
                   <IconButton
                     aria-label="edit"
                     size="small"

@@ -127,7 +127,9 @@ const STANDARD_HOOKS = [
   'useGridApiContext'
 ];
 
-describe('React Hook Rules', () => {
+// Scans the whole source tree: on a cold run (first run after an install) that
+// can exceed the 5 s default test timeout, so this suite gets 30 s.
+describe('React Hook Rules', { timeout: 30_000 }, () => {
   it.skip('hooks should only be called at the top level', () => {
     // First discover all custom hooks from hooks directory
     const customHooksFromDir = discoverCustomHooksFromDirectory();

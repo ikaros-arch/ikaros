@@ -1,15 +1,21 @@
-import React, { useEffect, useRef } from 'react';
-import { useStore } from 'services/store';
+import React, { useEffect, useRef, useState } from 'react';
+import { useStore } from '@/stores/store';
 import { useNavigate } from 'react-router-dom';
 import cytoscape from 'cytoscape';
 import dagre from 'cytoscape-dagre';
-import {
-  goToRecord
-} from 'helpers/buttonActions';
+import IconButton from '@mui/material/IconButton';
+import Tooltip from '@mui/material/Tooltip';
+import FullscreenIcon from '@mui/icons-material/Fullscreen';
+import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
+import { recordPath } from 'helpers/recordRoutes';
+
+// ToDo:
+// - Differentiate between physical and stratigraphic relationship types in edge styles
+// - let user switch between one or the other similar to iDig
 
 cytoscape.use(dagre);
 
-const RelationshipGraph = ({ rels, currUUID, useFilterRows }) => {
+const RelationshipGraph = ({ rels, currUUID = '', useFilterRows }) => {
   console.log("Render RelationshipGraph");
   const filteredRows = useStore(state => state.filteredRows);
   const setFilteredRows = useStore(state => state.setFilteredRows);
@@ -19,14 +25,35 @@ const RelationshipGraph = ({ rels, currUUID, useFilterRows }) => {
   const navigate = useNavigate();
   const cyRef = useRef(null);
   const cyInstanceRef = useRef(null);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  // Resize/refit cytoscape when entering or leaving fullscreen, and when
+  // the user presses Escape to leave fullscreen.
+  useEffect(() => {
+    if (cyInstanceRef.current) {
+      // Defer to next frame so the container has its new dimensions.
+      requestAnimationFrame(() => {
+        try {
+          cyInstanceRef.current.resize();
+          cyInstanceRef.current.fit(undefined, 30);
+        } catch (e) { /* noop */ }
+      });
+    }
+    if (!fullscreen) return;
+    const onKey = (e) => { if (e.key === 'Escape') setFullscreen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [fullscreen]);
 
   useEffect(() => {
+    // console.log("filteredRows: ", filteredRows);
+    // console.log("rels: ", rels);
     let relationships = useFilterRows ? filteredRows : rels;
     if (useFilterRows && selRow) {
       currUUID = selRow.uuid;
     }
     if (relationships && relationships.length > 0) {
-      console.log(relationships);
+      // console.log("Relationships: ", relationships);
       const nodesMap = {};
       const elements = [];
       const trenches = new Set();
@@ -73,7 +100,7 @@ const RelationshipGraph = ({ rels, currUUID, useFilterRows }) => {
         elements.push({
           data: {
             id: node.id,
-            label: node.label,
+            label: node.label || 'Unassigned',
             type: node.type,
             trench: node.trench,
             parent: `trench-${node.trench}`
@@ -98,7 +125,7 @@ const RelationshipGraph = ({ rels, currUUID, useFilterRows }) => {
           });
         }
       });
-
+      //console.log("Cytoscape elements: ", elements);
       // Initialize Cytoscape with nodes and edges
       cyInstanceRef.current = cytoscape({
         container: cyRef.current,
@@ -107,13 +134,17 @@ const RelationshipGraph = ({ rels, currUUID, useFilterRows }) => {
           {
             selector: 'node',
             style: {
-              'background-color': node => node.data('id') === currUUID ? '#9a9a9a' : '#666',
+              'background-color': node => {
+                if (!node.data('type')) return '#e1e1e1';
+                if (node.data('id') === currUUID) return '#666';
+                return '#9a9a9a';
+              },
               'label': 'data(label)',
               'text-valign': 'center',
               'text-halign': 'center',
               'text-events': 'yes',
               'color': '#fff',
-              'text-outline-color': node => node.data('id') === currUUID ? '#9a9a9a' : '#666',
+              'text-outline-color': node => node.data('id') === currUUID ? '#666' : '#9a9a9a',
               'text-outline-width': '3',
               'shape': node => {
                 switch (node.data('type')) {
@@ -122,6 +153,7 @@ const RelationshipGraph = ({ rels, currUUID, useFilterRows }) => {
                   case 'Surface': return 'diamond';
                   case 'Cut': return 'rectangle';
                   case 'Structure': return 'hexagon';
+                  case 'Section': return 'round-rectangle';
                   default: return 'tag';
                 }
               },
@@ -181,7 +213,10 @@ const RelationshipGraph = ({ rels, currUUID, useFilterRows }) => {
       });
 
       cyInstanceRef.current.on('tap', 'node', function(event){
-        goToRecord(navigate, event.target.data('id'))
+        // A node without a type gets `/Context/<uuid>`, which Context.jsx
+        // resolves, instead of `/Context/undefined/<uuid>` (#60).
+        const path = recordPath('Context', event.target.data('type'), event.target.data('id'));
+        if (path) navigate(path);
       });
 
       return () => {
@@ -194,7 +229,39 @@ const RelationshipGraph = ({ rels, currUUID, useFilterRows }) => {
   }, [rels, filteredRows, selRow, useFilterRows, currUUID]);
 
   return (
-    <div style={{ height: '100%' }} ref={cyRef} />
+    <div
+      style={
+        fullscreen
+          ? {
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              width: '100vw',
+              height: '100vh',
+              background: '#fff',
+              zIndex: 1500,
+            }
+          : { position: 'relative', height: '100%' }
+      }
+    >
+      <Tooltip title={fullscreen ? 'Exit fullscreen (Esc)' : 'Fullscreen'}>
+        <IconButton
+          size="small"
+          onClick={() => setFullscreen(f => !f)}
+          sx={{
+            position: 'absolute',
+            top: 4,
+            right: 4,
+            zIndex: 2,
+            background: 'rgba(255,255,255,0.85)',
+            '&:hover': { background: 'rgba(255,255,255,1)' },
+          }}
+        >
+          {fullscreen ? <FullscreenExitIcon fontSize="small" /> : <FullscreenIcon fontSize="small" />}
+        </IconButton>
+      </Tooltip>
+      <div style={{ width: '100%', height: '100%' }} ref={cyRef} />
+    </div>
   );
 };
 

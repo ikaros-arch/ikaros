@@ -1,8 +1,8 @@
-import React, { useEffect, lazy } from 'react';
+import React, { lazy } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import TableDrawer from 'components/layout/TableDrawer';
-import { colDef, standardColDef } from 'helpers/tableRenders';
+import { colDef, standardColDef } from '@/helpers/renderers';
 import { TermIcon } from 'components/LocalIcons';
 import { NavMenu } from 'components/layout/NavMenu';
 import { PageContent } from 'components/layout/Sheets';
@@ -12,7 +12,7 @@ const Terms = lazy(() => import('components/sheets/mima/MimaTerms'));
 const Places = lazy(() => import('components/sheets/mima/MimaPlaces'));
 const Actors = lazy(() => import('components/sheets/mima/MimaActors'));
 
-const NavLeft = () => {
+const NavLeft = ({ userRole }) => {
   const navigate = useNavigate();
   const { id } = useParams();
 
@@ -24,59 +24,52 @@ const NavLeft = () => {
   const leftMenuItems = [
     { iconClass: 'fa fa-language fa-fw', onClick: () => changeType('Term'), title: 'Term' },
     { iconClass: 'fa fa-map-marker fa-fw', onClick: () => changeType('Place'), title: 'Place' },
-    { iconClass: 'fa fa-users fa-fw', onClick: () => changeType('Actor'), title: 'Actor' },
   ];
+  if (userRole !== 'anonymous') leftMenuItems.push(
+    { iconClass: 'fa fa-users fa-fw', onClick: () => changeType('Actor'), title: 'Actor' }
+  );
 
     return (
-      <NavMenu menuItems={leftMenuItems} additionalClasses="leftMenu"  />
+      <NavMenu menuItems={leftMenuItems} additionalClasses="leftMenu" />
     );
 };
 
 const Vocabulary = () => {
-  console.log("Render Vocabulary")
-  const setTableOpen = useStore(state => state.setTableOpen);
-  const vocabType = useStore(state => state.vocabType);
-  const setVocabType = useStore(state => state.setVocabType);
+  console.log("Render Vocabulary");
+  const userRole = useStore(state => state.userRole);
 
   const { type } = useParams();
 
-  useEffect(() => {
-    if (type !== vocabType) {
-      setVocabType(type);
-    }
-  }, [type, setVocabType]);
-
-  const apiTable = 'list_vocab'
+  const listTable = userRole === 'anonymous' ? 'list_vocab_restricted' : 'list_vocab';
 
   const listColumns = [
     colDef.uuid,
     colDef.name,
     standardColDef('parent', 'Type'),
     standardColDef('type', 'Sub-Type'),
-    colDef.authorities, 
+    colDef.authorities,
   ];
 
   return (
     <>
       <PageHeader
         IconComponent={TermIcon}
-        title="Vocabulary Sources"
-        setTableOpen={setTableOpen}
+        title={type ? `${type} Vocabulary` : "Vocabulary"}
       />
       <PageContent>
-      { vocabType === 'Term' ?
+      { type === 'Term' ?
         <Terms />
-        : vocabType === 'Place' ?
+        : type === 'Place' ?
         <Places />
-        : vocabType === 'Actor' ?
+        : (type === 'Actor' && userRole !== 'anonymous') ?
         <Actors />
         : <Terms />
       }
-        <NavLeft />
+        <NavLeft userRole={userRole} />
       </PageContent>
       <TableDrawer 
         columns={listColumns}
-        listTable={apiTable}
+        listTable={listTable}
         subCol={'parent'}
       />
     </>

@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { formatISO, parseISO } from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
 import { useKeycloak } from '@react-keycloak/web';
 import setupAxiosInterceptors from 'services/setTokenHeader'
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 import Autocomplete from '@mui/material/Autocomplete';
 import IconButton from '@mui/material/IconButton';
@@ -33,7 +33,7 @@ import {
   handleAutocompleteChange, 
 } from 'helpers/buttonActions';
 import TableDrawer from 'components/layout/TableDrawer';
-import { surveyColDefs } from 'helpers/tableRenders';
+import { surveyColDefs } from '@/helpers/renderers';
 
 const SurveyLine = () => {
   console.log("Render SurveyLine")
@@ -172,14 +172,26 @@ const SurveyLine = () => {
           apiTable={'view_line'}
           setCurrData={setCurrLine}
         />
-        <Grid container spacing={1} padding={1} sx={{ paddingTop: '22px' }}>
-          <Grid size={{ xs: 6, sm: 6, md: 6, lg: 4 }} order={{ xs: 3, sm: 2 }}>
+        <Grid
+          container
+          spacing={1}
+          sx={{
+            padding: 1,
+            paddingTop: '22px'
+          }}>
+          <Grid size={{ xs: 6, sm: 6, md: 6, lg: 4 }} sx={{
+            order: { xs: 3, sm: 2 }
+          }}>
             <AddNew />
           </Grid>
-          <Grid size={{ xs: 6, sm: 6, md: 6, lg: 4 }} order={{ xs: 3, sm: 2 }}>
+          <Grid size={{ xs: 6, sm: 6, md: 6, lg: 4 }} sx={{
+            order: { xs: 3, sm: 2 }
+          }}>
             <OpenTable /> 
           </Grid>
-          <Grid size={{ xs: 12 }} order={{ xs: 5, sm: 4 }}>
+          <Grid size={{ xs: 12 }} sx={{
+            order: { xs: 5, sm: 4 }
+          }}>
             <Typography gutterBottom variant="body" component="p">
               No line selected. Add new or browse through existing.
             </Typography>
@@ -197,21 +209,35 @@ const SurveyLine = () => {
         apiTable={'view_line'}
         setCurrData={setCurrLine}
       />
-      <Grid container spacing={1} padding={1} sx={{ paddingTop: '22px' }}>
-        <Grid size={{ xs: 6, sm: 6, md: 6, lg: 4 }} order={{ xs: 3, sm: 2 }}>
+      <Grid
+        container
+        spacing={1}
+        sx={{
+          padding: 1,
+          paddingTop: '22px'
+        }}>
+        <Grid size={{ xs: 6, sm: 6, md: 6, lg: 4 }} sx={{
+          order: { xs: 3, sm: 2 }
+        }}>
           <AddNew />
         </Grid>
-        <Grid size={{ xs: 6, sm: 6, md: 6, lg: 4 }} order={{ xs: 3, sm: 2 }}>
+        <Grid size={{ xs: 6, sm: 6, md: 6, lg: 4 }} sx={{
+          order: { xs: 3, sm: 2 }
+        }}>
           <OpenTable />
         </Grid>
-        <Grid size={{ xs: 12 }} order={{ xs: 5, sm: 4 }}>
+        <Grid size={{ xs: 12 }} sx={{
+          order: { xs: 5, sm: 4 }
+        }}>
           <Typography gutterBottom variant="body" component="p">
             {currLine?.line_no &&`Line ${currLine?.line_no}, ${currLine?.tract} `}
               Record N of Y.
               {currLine?.uuid ? ` Created ${currLine?.created_at}.` : ' Not yet recorded'}
           </Typography>
         </Grid>
-        <Grid size={{ xs: 6, sm: 3, md: 3, lg: 2 }} order={{ xs: 5, sm: 4 }}>
+        <Grid size={{ xs: 6, sm: 3, md: 3, lg: 2 }} sx={{
+          order: { xs: 5, sm: 4 }
+        }}>
           <Autocomplete
             style={{ flex: 1 }}
             disablePortal
@@ -243,15 +269,14 @@ const SurveyLine = () => {
             renderInput={(params) => <TextField {...params} label="Line" />}
           />
         </Grid>
-        <Grid 
-          size={{ xs: 12, sm: 3 }} 
-          order={{ xs: 6, sm: 4 }}
-          sx={{ 
+        <Grid
+          size={{ xs: 12, sm: 3 }}
+          sx={{
+            order: { xs: 6, sm: 4 },
             display: 'flex',
             justifyContent: 'center',
-            alignItems: 'center',
-          }}
-        >
+            alignItems: 'center'
+          }}>
           <Paper 
             elevation={1}
             sx={{ 
@@ -268,7 +293,9 @@ const SurveyLine = () => {
             />
           </Paper>
         </Grid>
-        <Grid size={{ xs: 6, sm: 3, md: 3, lg: 2 }} order={{xs: 4, sm: 5 }}>
+        <Grid size={{ xs: 6, sm: 3, md: 3, lg: 2 }} sx={{
+          order: {xs: 4, sm: 5 }
+        }}>
           <Card >
             <CardActionArea>
               <CardContent onClick={() => addSegment()}>
@@ -280,10 +307,14 @@ const SurveyLine = () => {
             </CardActionArea>
           </Card>
         </Grid>
-        <Grid size={{ xs: 6, sm: 3, md: 3, lg: 2 }} order={{xs: 4, sm: 5 }}>
+        <Grid size={{ xs: 6, sm: 3, md: 3, lg: 2 }} sx={{
+          order: {xs: 4, sm: 5 }
+        }}>
           <AddFind />
         </Grid>
-        <Grid size={{ xs: 6, sm: 3 }} order={{ xs: 6 }}>
+        <Grid size={{ xs: 6, sm: 3 }} sx={{
+          order: { xs: 6 }
+        }}>
           <Autocomplete
             style={{ flex: 1 }}
             disablePortal
@@ -296,7 +327,9 @@ const SurveyLine = () => {
             renderInput={(params) => <TextField {...params} label="Recorder" />}
           />
         </Grid>
-        <Grid size={{ xs: 6, sm: 3 }} order={{ xs: 6 }}>
+        <Grid size={{ xs: 6, sm: 3 }} sx={{
+          order: { xs: 6 }
+        }}>
           <TimePicker
             label="Start Time"
             value={currLine?.start_time ? parseISO(currLine?.start_time): null}
@@ -305,22 +338,26 @@ const SurveyLine = () => {
               textField: params => (
                 <TextField
                   {...params}
-                  InputProps={{
-                    ...params.InputProps,
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton onClick={() => {  handleDateChange(new Date(), 'start_time', currLine, setCurrLine) }} edge="end">
-                          <UpdateIcon sx={{fontSize: 50}}/>
-                        </IconButton>
-                      </InputAdornment>
-                    ),
+                  slotProps={{
+                    input: {
+                      ...params.InputProps,
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <IconButton onClick={() => {  handleDateChange(new Date(), 'start_time', currLine, setCurrLine) }} edge="end">
+                            <UpdateIcon sx={{fontSize: 50}}/>
+                          </IconButton>
+                        </InputAdornment>
+                      ),
+                    }
                   }}
                 />
               )
             }}
           />
         </Grid>
-        <Grid size={{ xs: 6, sm: 3 }} order={{ xs: 6 }}>
+        <Grid size={{ xs: 6, sm: 3 }} sx={{
+          order: { xs: 6 }
+        }}>
           <TimePicker
             label="End Time"
             value={currLine?.end_time ? parseISO(currLine?.end_time): null}
@@ -329,22 +366,26 @@ const SurveyLine = () => {
               textField: params => (
                 <TextField
                   {...params}
-                  InputProps={{
-                    ...params.InputProps,
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton onClick={() => {  handleDateChange(new Date(), 'end_time', currLine, setCurrLine) }} edge="end">
-                          <UpdateIcon sx={{fontSize: 50}}/>
-                        </IconButton>
-                      </InputAdornment>
-                    ),
+                  slotProps={{
+                    input: {
+                      ...params.InputProps,
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <IconButton onClick={() => {  handleDateChange(new Date(), 'end_time', currLine, setCurrLine) }} edge="end">
+                            <UpdateIcon sx={{fontSize: 50}}/>
+                          </IconButton>
+                        </InputAdornment>
+                      ),
+                    }
                   }}
                 />
               )
             }}
           />
         </Grid>
-        <Grid size={{ xs: 6, sm: 3 }} order={{ xs: 6 }}>
+        <Grid size={{ xs: 6, sm: 3 }} sx={{
+          order: { xs: 6 }
+        }}>
           <DatePicker
             label="Date"
             value={currLine?.walked_date ? parseISO(currLine?.walked_date): new Date()}
@@ -354,7 +395,9 @@ const SurveyLine = () => {
             }}
           />
         </Grid>
-        <Grid size={{ xs: 12 }} order={{ xs: 6 }}>
+        <Grid size={{ xs: 12 }} sx={{
+          order: { xs: 6 }
+        }}>
           <Paper elevation={1}>
             <SegmentTable 
               rows={currSegments}
@@ -362,7 +405,9 @@ const SurveyLine = () => {
             />
           </Paper>
         </Grid>
-        <Grid size={{ xs: 12 }} order={{ xs: 6 }}>
+        <Grid size={{ xs: 12 }} sx={{
+          order: { xs: 6 }
+        }}>
           <TextField
             label="Notes"
             variant="outlined"
@@ -375,7 +420,9 @@ const SurveyLine = () => {
             onChange={(data) => handleInputChange(data, currLine, setCurrLine)} // input change handler
           />
         </Grid>
-        <Grid size={{ xs: 12 }} order={{ xs: 6 }}>
+        <Grid size={{ xs: 12 }} sx={{
+          order: { xs: 6 }
+        }}>
         </Grid>
       </Grid>
       <CrudButtons />

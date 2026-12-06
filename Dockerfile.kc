@@ -8,13 +8,23 @@ FROM quay.io/keycloak/keycloak:$KEYCLOAK_VERSION AS builder
 # Configure postgres database vendor
 ENV KC_DB=postgres
 
-ENV KC_FEATURES="token-exchange,scripts,preview"
+# Keycloak 26: `token-exchange` (legacy v1) is unused here and deprecated, and
+# the broad `preview` flag is risky across major upgrades. `scripts` is kept
+# because JS-based mappers/policies require it (enforced since 26.6). If a realm
+# actually needs token exchange, standard token exchange (v2) is on by default.
+ENV KC_FEATURES="scripts"
+# Keycloak 26.8 turns the SCIM API on by default (/realms/<realm>/scim/v2).
+# Nothing here provisions users over SCIM, so keep it off: same exposed
+# surface as before the upgrade. Remove this line if SCIM is ever wanted.
+ENV KC_FEATURES_DISABLED="scim-api"
 
 WORKDIR /opt/keycloak
 
-# If run the image in kubernetes, switch and active below line.
-# RUN /opt/keycloak/bin/kc.sh build --cache=ispn --cache-stack=kubernetes --health-enabled=true --metrics-enabled=true
-RUN /opt/keycloak/bin/kc.sh build --cache=ispn --health-enabled=true --metrics-enabled=true
+# Keycloak 25+: `cache`/`cache-stack`/`cache-config-file` are no longer build
+# options (they are runtime options now); `ispn` is the default. Only
+# health/metrics remain build options for an --optimized image.
+# For kubernetes, set the cache stack at runtime with KC_CACHE_STACK=kubernetes.
+RUN /opt/keycloak/bin/kc.sh build --health-enabled=true --metrics-enabled=true
 
 FROM quay.io/keycloak/keycloak:$KEYCLOAK_VERSION
 

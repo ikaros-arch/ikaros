@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -9,7 +9,7 @@ import Typography from '@mui/material/Typography';
 import Collapse from '@mui/material/Collapse';
 import Link from '@mui/material/Link';
 import IconButton from '@mui/material/IconButton';
-import AddCircleOutline from '@mui/icons-material/AddCircleOutline';
+import AddCircleOutline from '@mui/icons-material/AddCircleOutlined';
 import Edit from '@mui/icons-material/Edit';
 import Delete from '@mui/icons-material/Delete';
 import ExpandMore from '@mui/icons-material/ExpandMore';
@@ -32,7 +32,7 @@ const ResourceCard = ({ resourceType, link, index }) => {
   };
 
   return (
-    <Grid size={{ xs:12, sm: expanded ? 12 : 6, md: expanded ? 12 : 4 }} key={index}>    
+    <Grid size={{ xs:12, sm: expanded ? 12 : 6, md: expanded ? 12 : 4 }} key={index}>
       <Card variant="outlined" sx={{ marginBottom: 2, width: '100%', gridRowEnd: expanded ? 'span 2' : undefined }}>
         <CardContent>
           <Typography variant="body2" sx={{ marginTop: 2 }}>
@@ -54,7 +54,7 @@ const ResourceCard = ({ resourceType, link, index }) => {
           </IconButton>
           <IconButton aria-label="delete" size="small" onClick={() => handleDelete(resourceType, index)}>
             <Delete />
-          </IconButton>        
+          </IconButton>
         </CardActions>
         <Collapse in={expanded} timeout="auto" unmountOnExit>
                       {resourceType === 'images' && (
@@ -107,7 +107,7 @@ const Authorities = ({ currData, setCurrData, parent }) => {
     return (
         <Typography variant="h6" component="div" sx={{ textAlign: 'center', padding: 2 }}>
           No entry loaded.
-        </Typography>      
+        </Typography>
     );
   }  
 

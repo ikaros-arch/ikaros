@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useStore } from 'services/store';
-import Grid from '@mui/material/Grid2';
+import { useStore } from '@/stores/store';
+import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -13,9 +13,17 @@ import { NotesIcon } from 'components/LocalIcons';
 import { PageContent, HalfPage, FullPage, RightStack, DataEntry, DataSubEntry } from 'components/layout/Sheets';
 import PageHeader from 'components/layout/PageHeader';
 import CrudButtons from 'components/buttons/NoteCrudButtons';
-import { TextEditor, MarkdownViewer } from 'components/input/MarkDownEditor'
-import { SingleSelect } from 'components/input/InputFields';
+import { TextEditor } from 'components/input/MarkDownEditor'
+import {
+  InputText,
+  DateTime,
+  SingleSelect
+} from 'components/input/InputFields';
+import {
+  handleInputChange,
+} from 'helpers/buttonActions';
 import { makeRequest } from 'services/query';
+import { ViewMarkdown } from 'components/visualisations/ViewFields';
 
 const NoteCard = ({ note, index, received, editTable }) => {
   const navigate = useNavigate();
@@ -23,14 +31,14 @@ const NoteCard = ({ note, index, received, editTable }) => {
   const setSnackbarData = useStore(state => state.setSnackbarData);
 
   const handleEdit = (uuid) => {
-    console.log(`Load note  ${uuid} in editor.`);
-    navigate(uuid);
+    console.log(`Load note ${uuid} in editor.`);
+    navigate(`/Notes/${uuid}`);
   };
 
   const handleDelete = async (uuid) => {
     console.log('Delete note ', uuid);
     try {
-      const deletedRow = await makeRequest('DELETE', `${editTable}?uuid=eq.${uuid}`,'{}', "Prefer: return=representation");
+      const deletedRow = await makeRequest('DELETE', `${editTable}?uuid=eq.${uuid}`,'{}', { Prefer: "return=representation" });
       console.log("Row deleted: ", deletedRow[0].uuid);
       setSnackbarData ({
         "actionType": "delete",
@@ -52,10 +60,10 @@ const NoteCard = ({ note, index, received, editTable }) => {
     <Card variant="outlined" sx={{ marginBottom: 2, width: '100%', gridRowEnd: 'span 2' }}>
       <CardContent>
         <Typography variant="h6" sx={{ marginTop: 2 }}>
-          Note {index + 1}
+          {note?.subject ? note.subject : `Note ${index + 1}` }
         </Typography>
         <Typography variant="body2" color="textSecondary">{received ? `From ${note.sender}` : `Sent to ${note.sender}` }</Typography>
-        <MarkdownViewer text={note.content} />
+        <ViewMarkdown text={note.content} />
       </CardContent>
       <CardActions>
         <IconButton aria-label="edit" size="small" onClick={() => handleEdit(note.uuid)}>
@@ -129,20 +137,46 @@ const RightHalf = ({ currData, activeActor, editTable }) => {
 };
 
 const LeftHalf = ({ currNoteId, currData, setCurrData, actors, navigate, activeActor, editTable }) => {
-  const [currNote, setCurrNote] = useState({});
+  const [currNote, setCurrNote] = useState({ 'sender_uuid': activeActor });
+  const terms = useStore(state => state.terms);
 
   useEffect(() => {
     const note = currData?.find(note => note.uuid === currNoteId);
-    setCurrNote(note);
+    if (note) {
+      let { sender, receiver, ...updatedNote } = note ;
+      setCurrNote(updatedNote);
+      console.log("Load note in editor: ", updatedNote);
+    }
   }, [currData, currNoteId]);
+
+  useEffect(() => {
+    console.log("currNote changed: ", currNote);
+  }, [currNote]);
+
+  const messageTypeValues = useMemo(() => {
+    if (!terms?.message_type) return {};
+    return terms.message_type.reduce((acc, type) => {
+      acc[type.label] = type.value;
+      return acc;
+    }, {});
+  }, [terms]);
 
   return (
     <>
-      <div className="fill-most"> 
+      <div className="fill-most">
         <DataEntry id="info">
           <DataSubEntry heading={"New note"}>
+            <Grid size={{ xs: 12 }}>
+              <InputText
+                name="subject"
+                label="Subject"
+                value={currNote?.subject}
+                onBlur={(data) => handleInputChange(data, currNote, setCurrNote)}
+                toolTip='Subject line for the message.'
+              />
+            </Grid>
             <Grid size={{ xs: 12, xl: 12 }}>
-              <TextEditor 
+              <TextEditor
               id='content'
               currData={currNote}
               setCurrData={setCurrNote}
@@ -150,15 +184,52 @@ const LeftHalf = ({ currNoteId, currData, setCurrData, actors, navigate, activeA
             </Grid>
             <Grid size={{ xs: 12, sm: 12, md: 12, xl: 12 }}>
               <SingleSelect
-                name="receiver_uuid"
-                label="Receiver"
+                name="message_type"
+                label="Message type"
                 currData={currNote}
                 setCurrData={setCurrNote}
-                options={actors}
-                optionLabel="name"
-                optionValue="uuid"
+                options={terms.message_type}
+                optionLabel="label"
+                optionValue="value"
               />
             </Grid>
+            {currNote?.message_type === messageTypeValues['Private Message'] && (
+              <Grid size={{ xs: 12, sm: 12, md: 12, xl: 12 }}>
+                <SingleSelect
+                  name="receiver_uuid"
+                  label="Receiver"
+                  currData={currNote}
+                  setCurrData={setCurrNote}
+                  options={actors}
+                  optionLabel="name"
+                  optionValue="uuid"
+                />
+              </Grid>
+            )}
+            {currNote?.message_type === messageTypeValues['Announcement'] && (
+              <>
+                <Grid size={{ xs: 12, sm: 12, md: 6, xl: 6 }}>
+                  <SingleSelect
+                    name="announcement_type"
+                    label="Announcement type"
+                    currData={currNote}
+                    setCurrData={setCurrNote}
+                    options={terms.announcement_type}
+                    optionLabel="label"
+                    optionValue="value"
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 12, md: 6, xl: 6 }}>
+                  <DateTime
+                    name="end_time"
+                    label="Visible until"
+                    currData={currNote}
+                    setCurrData={setCurrNote}
+                    toolTip="The announcement will be visible until the time set here."
+                  />
+                </Grid>
+              </>
+            )}
           </DataSubEntry>
         </DataEntry>
       </div>
@@ -230,14 +301,14 @@ const Notes = () => {
       />
       <PageContent>
         <HalfPage>
-          <LeftHalf 
-            currNoteId={currNoteId} 
-            currData={currData} 
-            setCurrData={setCurrData} 
-            actors={actors} 
-            navigate={navigate} 
-            activeActor={activeActor.uuid} 
-            editTable={editTable} 
+          <LeftHalf
+            currNoteId={currNoteId}
+            currData={currData}
+            setCurrData={setCurrData}
+            actors={actors}
+            navigate={navigate}
+            activeActor={activeActor.uuid}
+            editTable={editTable}
           />
         </HalfPage>
         <HalfPage>

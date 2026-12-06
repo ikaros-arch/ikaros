@@ -1,30 +1,29 @@
 const express = require('express');
 const cors = require('cors');
-const { createProxyMiddleware } = require('http-proxy-middleware');
+const { createSafeRedirectProxy } = require('./safeProxy');
+const { parseOrigins, corsDelegateFor } = require('./corsOrigins');
+const { createMediaStatic, parseMediaDirs } = require('./mediaStatic');
 const app = express();
 const path = require('path');
 const fs = require('fs');
 
-// Array of allowed origins
-const allowedDomains = [
-  'https://app.ikarosarchaeology.com',
-  'https://app-dev.ikarosarchaeology.com',
-];
+// Cross-origin callers come from CORS_ALLOWED_ORIGINS, per deployment (#117).
+const corsOrigins = parseOrigins(process.env.CORS_ALLOWED_ORIGINS);
+console.log(corsOrigins.length
+  ? `CORS allowed origins: ${corsOrigins.join(', ')}`
+  : 'CORS_ALLOWED_ORIGINS is empty: no cross-origin requests allowed.');
+app.use(cors(corsDelegateFor(corsOrigins)));
 
-// CORS options setup
-const corsOptionsDelegate = (req, callback) => {
-  let corsOptions;
-  if (allowedDomains.indexOf(req.header('Origin')) !== -1) {
-    corsOptions = { origin: true }; // Reflect the request Origin in the CORS response if it's in the allowed list
-  } else {
-    corsOptions = { origin: false }; // Disable CORS for this request if the Origin is not in the allowed list
-  }
-  callback(null, corsOptions); // Callback expects two parameters: error and options
-};
-
-app.use(cors(corsOptionsDelegate));
-
-app.use('/', express.static('/files'));
+// Serve only the media folders listed in MEDIA_DIRS (comma-separated top-level
+// folders under /files). /data also holds backups, the database data directory
+// and other services' data, none of which may be public. See mediaStatic.js, #49.
+const mediaDirs = parseMediaDirs(process.env.MEDIA_DIRS);
+if (mediaDirs.length === 0) {
+  console.warn('MEDIA_DIRS is empty: no media files will be served.');
+} else {
+  console.log(`Serving media folders: ${mediaDirs.join(', ')}`);
+}
+app.use(createMediaStatic({ root: '/files', dirs: mediaDirs }));
 
 // Serve static files from the 'public' directory
 app.use(express.static(path.join(__dirname, '3dhop')));
@@ -34,25 +33,14 @@ app.get('/3dviewer', (req, res) => {
 });
 //app.use('/3dviewer', express.static(path.join(__dirname, '3dhop')));
 
-// Proxy endpoint that forwards requests to an external URL
-app.use('/redirect', createProxyMiddleware({
-  router: function(req) {
-    // Obtain the target URL from a query parameter or a header
-    const targetUrl = req.query.url || req.get('X-Target-URL');
-    return targetUrl;
-  },
-  changeOrigin: true,
-  pathRewrite: {
-    '^/redirect/': '/',
-  },
-  onProxyReq: (proxyReq, req, res) => {
-    // You can modify the proxy request here (e.g., set or remove headers)
-  },
-  onError: (err, req, res) => {
-    // Handle errors
-    res.status(500).send('Proxy Error');
-  }
-}));
+// Proxy endpoint for loading public external content the browser can't fetch
+// directly (CORS / mixed content). Hardened against SSRF — see safeProxy.js
+// and #44. Only http/https, GET/HEAD, and public (non-internal) hosts.
+app.use('/redirect', createSafeRedirectProxy());
 
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
 
 app.listen(3001, () => console.log('Mediaserver started on port 3001 (internal)'));

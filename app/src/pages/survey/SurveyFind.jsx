@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { makeRequest } from 'services/query';
 import { parseISO } from 'date-fns';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 import TextField from '@mui/material/TextField';
 import Radio from '@mui/material/Radio';
@@ -32,7 +32,7 @@ import {
   handleAutocompleteChange, 
 } from 'helpers/buttonActions';
 import TableDrawer from 'components/layout/TableDrawer';
-import { surveyColDefs } from 'helpers/tableRenders';
+import { surveyColDefs } from '@/helpers/renderers';
 
 const SurveyFind = ({parent}) => {
   console.log("Render SurveyFind")
@@ -119,7 +119,7 @@ const SurveyFind = ({parent}) => {
 
   const handleAdd = async () => {
 
-    const updateData = await makeRequest('post', `edit_find`, newData, 'Prefer: return=representation');
+    const updateData = await makeRequest('post', `edit_find`, newData, { Prefer: "return=representation" });
     const getData = await makeRequest('get', `view_find?uuid=eq.${updateData[0].uuid}`, {}, {});
     setCurrData(getData[0]);
     console.log(getData);
@@ -139,9 +139,17 @@ const SurveyFind = ({parent}) => {
           listTable={'list_find'}
           apiTable={'view_find'}
           setCurrData={setCurrData}
-        />      
-        <Grid container spacing={1} padding={1} sx={{ paddingTop: '22px' }}>
-          <Grid size={{ xs: 12, sm: 6, md: 6, lg: 4 }} order={{ xs: 3, sm: 2 }}>
+        />
+        <Grid
+          container
+          spacing={1}
+          sx={{
+            padding: 1,
+            paddingTop: '22px'
+          }}>
+          <Grid size={{ xs: 12, sm: 6, md: 6, lg: 4 }} sx={{
+            order: { xs: 3, sm: 2 }
+          }}>
             <Card >
               <CardActionArea>
                 <CardContent onClick={() => handleAdd()}>
@@ -153,10 +161,14 @@ const SurveyFind = ({parent}) => {
               </CardActionArea>
             </Card>
           </Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 6, lg: 4 }} order={{ xs: 3, sm: 2 }}>
+          <Grid size={{ xs: 12, sm: 6, md: 6, lg: 4 }} sx={{
+            order: { xs: 3, sm: 2 }
+          }}>
             <OpenTable /> 
           </Grid>
-          <Grid size={{ xs: 12 }} order={{ xs: 5, sm: 4 }}>
+          <Grid size={{ xs: 12 }} sx={{
+            order: { xs: 5, sm: 4 }
+          }}>
             <Typography gutterBottom variant="body" component="p">
               No find selected. Add new or browse through existing.
             </Typography>
@@ -174,15 +186,25 @@ const SurveyFind = ({parent}) => {
         apiTable={'view_find'}
         setCurrData={setCurrData}
       />
-      <Grid container spacing={1} padding={1} sx={{ paddingTop: '22px' }}>
-        <Grid size={{ xs: 12 }} order={{ xs: 1 }}>
+      <Grid
+        container
+        spacing={1}
+        sx={{
+          padding: 1,
+          paddingTop: '22px'
+        }}>
+        <Grid size={{ xs: 12 }} sx={{
+          order: { xs: 1 }
+        }}>
           <Typography gutterBottom variant="body" component="p">
             {currData?.find_id &&`Find ${currData?.find_id} of type ${currData?.collection_type} from ${currData?.collected_from}`}
               Record N of Y.
               {currData?.uuid ? ` Created ${currData?.created_at}.` : ' Not yet recorded'}
           </Typography>
         </Grid>
-        <Grid size={{ xs: 6, sm: 3, md: 2, lg: 2 }} order={{ xs: 2, sm: 2 }}>
+        <Grid size={{ xs: 6, sm: 3, md: 2, lg: 2 }} sx={{
+          order: { xs: 2, sm: 2 }
+        }}>
           <TextField
             label="Find ID"
             variant="outlined"
@@ -204,7 +226,9 @@ const SurveyFind = ({parent}) => {
             renderInput={(params) => <TextField {...params} label="Recorder" />}
           />
         </Grid>
-        <Grid size={{ xs: 3, sm: 2, md: 2, lg: 4 }} order={{ xs: 3, sm: 2 }}>
+        <Grid size={{ xs: 3, sm: 2, md: 2, lg: 4 }} sx={{
+          order: { xs: 3, sm: 2 }
+        }}>
           <Card >
             <CardActionArea>
               <CardContent onClick={() => handleAdd()}>
@@ -216,19 +240,27 @@ const SurveyFind = ({parent}) => {
             </CardActionArea>
           </Card>
         </Grid>
-        <Grid size={{ xs: 6, sm: 2, md: 2, lg: 2 }} order={{xs: 4, sm: 3 }}>
+        <Grid size={{ xs: 6, sm: 2, md: 2, lg: 2 }} sx={{
+          order: {xs: 4, sm: 3 }
+        }}>
           <AddPhoto />
         </Grid>
-        <Grid size={{ xs: 6, sm: 2, md: 2, lg: 2 }} order={{xs: 4, sm: 3 }}>
+        <Grid size={{ xs: 6, sm: 2, md: 2, lg: 2 }} sx={{
+          order: {xs: 4, sm: 3 }
+        }}>
           <GetLocation 
             currData={currData}
             setCurrData={setCurrData}
           />
         </Grid>
-        <Grid size={{ xs: 6, sm: 3, md: 3, lg: 2 }} order={{xs: 3, sm: 4 }}>
+        <Grid size={{ xs: 6, sm: 3, md: 3, lg: 2 }} sx={{
+          order: {xs: 3, sm: 4 }
+        }}>
           <RecordedPositionMap position={currData?.geom} />
         </Grid>
-        <Grid size={{ xs: 12, sm: 9 }} order={{ xs: 5 }}>
+        <Grid size={{ xs: 12, sm: 9 }} sx={{
+          order: { xs: 5 }
+        }}>
           <FormControl>
             <FormLabel id="type-group-label">Type</FormLabel>
             <RadioGroup
@@ -256,7 +288,9 @@ const SurveyFind = ({parent}) => {
             </RadioGroup>
           </FormControl>
         </Grid>  
-        <Grid size={{ xs: 6, sm: 3 }} order={{ xs: 6 }}>
+        <Grid size={{ xs: 6, sm: 3 }} sx={{
+          order: { xs: 6 }
+        }}>
           <DatePicker
             label="Date Collected"
             value={currData?.date_collected ? parseISO(currData?.date_collected): new Date()}
@@ -266,7 +300,9 @@ const SurveyFind = ({parent}) => {
             }}
           />
         </Grid>
-        <Grid size={{ xs: 12 }} order={{ xs: 6 }}>
+        <Grid size={{ xs: 12 }} sx={{
+          order: { xs: 6 }
+        }}>
           <TextField
             label="Note"
             variant="outlined"
@@ -279,7 +315,9 @@ const SurveyFind = ({parent}) => {
             onChange={(data) => handleInputChange(data, currData, setCurrData)} // input change handler
           />
         </Grid>
-        <Grid size={{ xs: 12 }} order={{ xs: 6 }}>
+        <Grid size={{ xs: 12 }} sx={{
+          order: { xs: 6 }
+        }}>
         </Grid>
       </Grid>
       <CrudButtons />

@@ -1,2 +1,9 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Auto detect text files and normalise them to LF in the repository.
+#
+# eol=lf also checks them out with LF on every platform, whatever the local
+# core.autocrlf says. Everything here runs on Linux: a shell script or
+# sql/init.sh checked out with CRLF (Git for Windows, or WSL with
+# core.autocrlf=true) fails with "bash\r: No such file or directory", and
+# git archive, which release/export-public.sh uses, applies the same
+# conversion. Binary files are left alone.
+* text=auto eol=lf

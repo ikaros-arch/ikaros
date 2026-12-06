@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import { InputWrapper } from '@/components/layout/InputWrapper';
 import {
   InputText,
+  InputPercent,
   SingleSelect,
   MultiSelect
 } from 'components/input/InputFields';
@@ -13,7 +14,7 @@ import {
 const InputAmount = ({ localData, setLocalData, toolTip }) => {
   return (
     <Grid size={{ xs: 4, sm: 3, md: 3 }}>
-      <InputText
+      <InputPercent
         name="amount"
         label="Amount (%)"
         value={localData?.amount}
@@ -21,13 +22,6 @@ const InputAmount = ({ localData, setLocalData, toolTip }) => {
           ...prevData,
           [event.target.name]: event.target.value
         }))}
-        validation='percent'
-        inputProps={{
-          type: 'text',
-          min: 0, 
-          max: 100, 
-          pattern: "^[0-9]*$",
-        }}
         toolTip={toolTip}
       />
     </Grid>

@@ -1,0 +1,24 @@
+# Raster ingest worker (#67).
+#
+# Turns uploaded GeoTIFFs into Cloud Optimized GeoTIFFs for TiTiler and writes
+# what it learns to the raster record through PostgREST. See
+# raster-ingest/README.md.
+#
+# Only GDAL's command-line programs are used (gdal_translate, gdalinfo,
+# gdal_footprint, gdaltransform), so this is the same Python base as the other
+# services plus Debian's gdal-bin; no GDAL Python bindings and no pip packages
+# (the worker is standard library only, hence no requirements.txt).
+
+FROM python:3.14-slim-trixie
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gdal-bin \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY raster-ingest/*.py /app/
+
+ENV PYTHONUNBUFFERED=1
+
+CMD ["python", "worker.py"]

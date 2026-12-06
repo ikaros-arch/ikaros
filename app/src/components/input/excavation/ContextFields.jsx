@@ -1,21 +1,26 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { isMobile } from 'react-device-detect';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import { Button, MenuItem, Select, FormControl, InputLabel, IconButton } from '@mui/material';
+import { useEditMode } from '@/contexts/EditModeContext';
 import Paper from '@mui/material/Paper';
 import LaunchIcon from '@mui/icons-material/Launch';
 import DeleteIcon from '@mui/icons-material/Delete';
 import InputAdornment from '@mui/material/InputAdornment';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { useDataLoader } from 'hooks/useDataLoader';
 import {
   InputText,
-  InputTextMulti, 
+  InputInteger,
+  InputPercent,
+  InputDecimal,
+  InputTextMulti,
   SingleSelect,
   MultiSelect,
   DateRange,
-  CheckInput
+  CheckInput,
+  ToggleButtons
 } from 'components/input/InputFields';
 import { TextEditor } from 'components/input/MarkDownEditor';
 import { DataSubEntry } from 'components/layout/Sheets';
@@ -33,16 +38,67 @@ import {
   InclusionOtherFields,
   InclusionOverallFields
 } from 'components/input/excavation/InclusionFields';
-import { 
+import {
   handleInputChange,
 } from 'helpers/buttonActions';
+
+export const InventoryFields = ({ currData, setCurrData }) => {
+  console.log("Render CommonFields")
+  const userRole = useStore(state => state.userRole);
+  const terms = useStore(state => state.terms);
+
+  return (
+    <Grid container spacing={1} size={{ xs:12 }} sx={{
+      padding: 1
+    }}>
+      <Grid 
+        size={{ xs:12 }}
+        sx={{ 
+            display: 'flex', 
+            justifyContent: 'flex-end', 
+            alignItems: 'center',
+        }}>
+        <ToggleButtons
+          name="status"
+          label="Status"
+          currData={currData}
+          setCurrData={setCurrData}
+          options={terms.context_status}
+          optionLabel="label"
+          optionValue="value"
+        />
+      </Grid>
+      <Grid size={{ xs: 4, sm: 3, md: 3 }}>
+        <InputInteger
+          name="identifier"
+          label="Id"
+          value={currData?.identifier}
+          onBlur={(data) => handleInputChange(data, currData, setCurrData)}
+          min={0}
+          toolTip='Context number: a numeric (integer) context number.'
+        />
+      </Grid>
+      <Grid size={{ xs: 8, sm: 9, md: 9 }}>
+        <InputText
+          name="title"
+          label="Name"
+          value={currData?.title}
+          onBlur={(data) => handleInputChange(data, currData, setCurrData)}
+          toolTip={'A short, descriptive title for the context.'}
+        />
+      </Grid>
+    </Grid>
+  );
+};
 
 export const CommonContextFields = ({ currData, setCurrData }) => {
   console.log("Render CommonContextFields")
   const navigate = useNavigate();  
   const trenches = useStore(state => state.trenches);
-  const phases = useStore(state => state.phases);  
+  const phases = useStore(state => state.phases);
   const terms = useStore(state => state.terms);
+  const actors = useStore(state => state.actors);
+  const editMode = useEditMode();
 
   return (
     <DataSubEntry>
@@ -70,7 +126,7 @@ export const CommonContextFields = ({ currData, setCurrData }) => {
             <InputAdornment position="end">
               <IconButton
                 aria-label="Open"
-                onClick={() => currData?.trench && navigate(`../Trench/${currData.trench}`)}
+                onClick={() => currData?.trench && navigate(`/Trench/${currData.trench}`)}
                 edge="end"
               >
                 <LaunchIcon />
@@ -86,12 +142,12 @@ export const CommonContextFields = ({ currData, setCurrData }) => {
           currData={currData}
           setCurrData={setCurrData}
           options={phases}
-          optionLabel="label" 
-          optionValue="uuid" 
+          optionLabel="label"
+          optionValue="uuid"
         />
       </Grid>
       <Grid size={{ xs: 6, sm: 4, md: 6, xl: 6 }}>
-        <SingleSelect
+        <MultiSelect
           name="excavation_method"
           label="Method"
           currData={currData}
@@ -121,24 +177,39 @@ export const CommonContextFields = ({ currData, setCurrData }) => {
           toolTip='Soil chemistry: has soil chemistry been performed on this context?'
         /> 
       </Grid>
-      <Grid size={{ xs: 12 }}>
-        <InputTextMulti
-          name="description"
-          label="Description"
-          value={currData?.description}
-          onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          rows={5}
+      <Grid size={{ xs: 12, sm: 8 }}>
+        <SingleSelect
+          name="created_by"
+          label="Created by"
+          currData={currData}
+          setCurrData={setCurrData}
+          options={actors}
+          optionLabel="name"
+          optionValue="uuid"
         />
       </Grid>
-      <Grid size={{ xs: 12 }}>
-        <InputTextMulti
-          name="pot_interpretation"
-          label="Pottery interpretation"
-          value={currData?.pot_interpretation}
-          onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          rows={3}
-        />
-      </Grid>
+      {editMode && (
+        <>
+          <Grid size={{ xs: 12 }}>
+            <InputTextMulti
+              name="description"
+              label="Description"
+              value={currData?.description}
+              onBlur={(data) => handleInputChange(data, currData, setCurrData)}
+              rows={5}
+            />
+          </Grid>
+          <Grid size={{ xs: 12 }}>
+            <InputTextMulti
+              name="pot_interpretation"
+              label="Pottery interpretation"
+              value={currData?.pot_interpretation}
+              onBlur={(data) => handleInputChange(data, currData, setCurrData)}
+              rows={3}
+            />
+          </Grid>
+        </>
+      )}
     </DataSubEntry>
   );
 };
@@ -147,7 +218,7 @@ export const SlopeDescriptionFields = ({ currData, setCurrData }) => {
   console.log("Render SlopeDescriptionFields")
 
   return (
-    <DataSubEntry heading={"Slope Description"}>
+    <DataSubEntry heading={"Slope Description"} helpPage="Recording Guide/Recording Fills and Deposits">
       <Grid size={{ xs: 12 }}>
         { isMobile ?
           <InputTextMulti
@@ -307,6 +378,7 @@ const inclusionItems = [
 export const SoilInclusionsFields = ({ currData, setCurrData }) => {
   console.log("Render SoilInclusionsFields")
   const terms = useStore(state => state.terms);
+  const editMode = useEditMode();
   const [currentInclusion, setCurrentInclusion] = useState('');
 
   if (!currData.inclusions) {
@@ -355,7 +427,7 @@ export const SoilInclusionsFields = ({ currData, setCurrData }) => {
               <IconButton
                 aria-label="delete"
                 onClick={() => handleDeleteInclusion(inclusion)}
-                sx={{ position: 'absolute', top: 8, right: 8 }}
+                sx={{ position: 'absolute', top: 8, right: 8, display: editMode ? undefined : 'none' }}
               >
                 <DeleteIcon />
               </IconButton>
@@ -373,28 +445,32 @@ export const SoilInclusionsFields = ({ currData, setCurrData }) => {
           />
         </Paper>
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 8, xl: 6 }}>
-        <FormControl fullWidth sx={{ mb: 2 }}>
-          <InputLabel id="new-inclusion-label">Select New Inclusion Type</InputLabel>
-          <Select
-            labelId="new-inclusion-label"
-            value={currentInclusion}
-            onChange={(e) => setCurrentInclusion(e.target.value)}
-            displayEmpty
-          >
-            {inclusionItems
-            .filter(item => !currData.inclusions[item.value])
-            .map(item => (
-              <MenuItem key={item.value} value={item.value}>
-                {item.label}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4, xl: 6 }}>
-        <Button variant="contained" onClick={handleAddInclusion}>Add Inclusion</Button>
-      </Grid>
+        {editMode && (
+          <>
+            <Grid size={{ xs: 12, sm: 6, md: 8, xl: 6 }}>
+            <FormControl fullWidth sx={{ mb: 2 }}>
+              <InputLabel id="new-inclusion-label">Select New Inclusion Type</InputLabel>
+              <Select
+                labelId="new-inclusion-label"
+                value={currentInclusion}
+                onChange={(e) => setCurrentInclusion(e.target.value)}
+                displayEmpty
+              >
+                {inclusionItems
+                .filter(item => !currData.inclusions[item.value])
+                .map(item => (
+                  <MenuItem key={item.value} value={item.value}>
+                    {item.label}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 4, xl: 6 }}>
+            <Button variant="contained" onClick={handleAddInclusion}>Add Inclusion</Button>
+          </Grid>
+          </>
+        )}
     </DataSubEntry>
   );
 };
@@ -403,7 +479,9 @@ export const PotInterpretationFields = ({ currData, setCurrData }) => {
 
   return (
     <DataSubEntry heading={"Pottery Interpretation"}>
-      <Grid container spacing={1} padding={1} size={{ xs: 12, xl: 12 }}>
+      <Grid container spacing={1} size={{ xs: 12, xl: 12 }} sx={{
+        padding: 1
+      }}>
         <TextEditor 
           id='pot_interpretation'
           currData={currData}
@@ -435,7 +513,9 @@ export const MicromorphologyFields = ({ currData, setCurrData }) => {
 
   return (
     <DataSubEntry heading={"Micromorphology"}>
-      <Grid container spacing={1} padding={1} size={{ xs: 12, xl: 12 }}>
+      <Grid container spacing={1} size={{ xs: 12, xl: 12 }} sx={{
+        padding: 1
+      }}>
         <TextEditor 
           id='micromorphology'
           currData={currData}
@@ -515,7 +595,7 @@ export const CutShapeFields = ({ currData, setCurrData }) => {
   const terms = useStore(state => state.terms);
   
   return (
-    <DataSubEntry heading={"Cut Shape"}>
+    <DataSubEntry heading={"Cut Shape"} helpPage="Recording Guide/Recording Cuts">
       <Grid size={{ xs: 4, sm: 6, md: 4, xl: 6 }}>
         <SingleSelect
           name="context_shape"
@@ -585,7 +665,7 @@ export const SurfaceShapeFields = ({ currData, setCurrData }) => {
   const terms = useStore(state => state.terms);
 
   return (
-    <DataSubEntry heading={"Surface Shape"}>
+    <DataSubEntry heading={"Surface Shape"} helpPage="Recording Guide/Recording Surfaces">
       <Grid size={{ xs: 4, sm: 6, md: 4, xl: 6 }}>
         <SingleSelect
           name="context_shape"
@@ -648,40 +728,34 @@ export const StructureTypeFields = ({ currData, setCurrData }) => {
 export const StructureDimensionsFields = ({ currData, setCurrData }) => {
   console.log("Render StructureDimensionsFields")
   return (
-    <DataSubEntry heading={"Structure Dimensions"}>
+    <DataSubEntry heading={"Structure Dimensions"} helpPage="Recording Guide/Recording Structures">
       <Grid size={{ xs: 4 }}>
-        <InputText
+        <InputDecimal
           name="structure_length"
           label="Length"
           value={currData?.structure_length}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          inputProps={{
-            type: 'number',
-          }}
+          unit="m"
           toolTip='Maximum length of wall (metres).'
         />
       </Grid>
       <Grid size={{ xs: 4 }}>
-        <InputText
+        <InputDecimal
           name="structure_height"
           label="Height"
           value={currData?.structure_height}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          inputProps={{
-            type: 'number',
-          }}
+          unit="m"
           toolTip='Maximum height of wall (metres).'
         />
       </Grid>
       <Grid size={{ xs: 4 }}>
-        <InputText
+        <InputDecimal
           name="structure_width"
           label="Width"
           value={currData?.structure_width}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          inputProps={{
-            type: 'number',
-          }}
+          unit="m"
           toolTip='Maximum width of wall (metres).'
         />
       </Grid>
@@ -696,50 +770,29 @@ export const StructureMaterialsFields = ({ currData, setCurrData }) => {
   return (
     <DataSubEntry heading={"Structure Materials"}>
       <Grid size={{ xs: 6, sm: 4 }}>
-        <InputText
+        <InputPercent
           name="materials_schistmarble"
           label="Schist/marble %"
           value={currData?.materials_schistmarble}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          validation='percent'
-          inputProps={{
-              type: 'text',
-              min: 0, 
-              max: 100, 
-              pattern: "^[0-9]*$",
-          }}
           toolTip='Percent of schistose (imported) marble.'
         />
       </Grid>
       <Grid size={{ xs: 6, sm: 4 }}>
-        <InputText
+        <InputPercent
           name="materials_aeolianite"
           label="Aeolianite %"
           value={currData?.materials_aeolianite}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          validation='percent'
-          inputProps={{
-              type: 'text',
-              min: 0, 
-              max: 100, 
-              pattern: "^[0-9]*$",
-          }}
           toolTip='Percent of local aeolianite.'
         />
       </Grid>
       <Grid size={{ xs: 6, sm: 4 }}>
-        <InputText
+        <InputPercent
           name="materials_localother"
           label="Local other %"
           value={currData?.materials_localother}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          validation='percent'
-          inputProps={{
-              type: 'text',
-              min: 0, 
-              max: 100, 
-              pattern: "^[0-9]*$",
-          }}
           toolTip='Percent of local other.'
         />
       </Grid>

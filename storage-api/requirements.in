@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+boto3
+pydantic
+python-multipart
+rocrate
+pytest
+httpx2
+pillow
+pillow-heif
+pyexiv2
+PyJWT[crypto]

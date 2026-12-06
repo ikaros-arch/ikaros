@@ -63,7 +63,7 @@ import traverse from '@babel/traverse';
 const srcDir = path.resolve(__dirname, '../../src');
 
 // Import aliases from Vite config
-const viteConfig = fs.readFileSync(path.resolve(__dirname, '../../vite.config.js'), 'utf-8');
+const viteConfig = fs.readFileSync(path.resolve(__dirname, '../../vite.config.mjs'), 'utf-8');
 let aliases = {};
 
 // Extract alias definitions using regex
@@ -102,7 +102,9 @@ const specialDirectories = [
   'public', 'static', '__tests__', '__mocks__', '__snapshots__'
 ];
 
-describe('Unused Code Detection', () => {
+// Scans the whole source tree: on a cold run (first run after an install) that
+// can exceed the 5 s default test timeout, so this suite gets 30 s.
+describe('Unused Code Detection', { timeout: 30_000 }, () => {
   it('should identify unused files', () => {
     const allFiles = getAllFiles(srcDir);
     const importedFiles = getImportedFiles();

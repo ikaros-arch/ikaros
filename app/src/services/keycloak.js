@@ -1,9 +1,9 @@
 // src/services/keycloak.js
 import Keycloak from 'keycloak-js';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 
 const env = useStore.getState().env;
-console.log(env);
+console.log('env: ', env);
 
 const keycloakConfig = {
   url: env.kcUrl, // Replace with your Keycloak server URL

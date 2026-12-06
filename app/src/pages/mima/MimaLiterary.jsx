@@ -1,35 +1,39 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import Grid from '@mui/material/Grid2';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import useCrudActions from '@/hooks/useCrudActions';
+import { useDataLoader } from 'hooks/useDataLoader';
 import { EntryNavigator } from 'components/buttons/EntryNavigator';
 import LitFields from 'components/input/mima/LitFields';
 import TableDrawer from 'components/layout/TableDrawer';
-import { colDef, standardColDef } from 'helpers/tableRenders';
-import { ReadMap } from 'components/sheets/mima/MimaMap';
+import { colDef, standardColDef } from '@/helpers/renderers';
+import { ViewMap } from 'components/sheets/mima/MimaMap';
 import { Bibliography } from 'components/sheets/mima/MimaBibliography';
 import { Images, Documents, Links } from 'components/sheets/mima/MimaResources';
 import Relationships from 'components/sheets/mima/MimaRels';
 import Audit from 'components/sheets/mima/MimaAudit';
-import { PageContent, HalfPage, LeftStack, RightStack, DataEntry } from 'components/layout/Sheets';
+import { PageContent, HalfPage, LeftStack, RightStack, ViewStack, DataView, DataEntry } from 'components/layout/Sheets';
 import { menuDefs } from 'components/layout/NavMenu';
 import {
   IdFields,
   InventoryFields,
   DatingFields,
-  PlaceFields,
   PrisonFields,
   AMIFields,
   BookFields,
   TranslationFields,
   OriginalTextFields,
-  CommentaryFields
+  CommentaryFields,
+  CopyrightFields
 } from 'components/input/mima/CommonFields';
-import {LiteraryIcon } from 'components/LocalIcons';
-import { makeRequest } from 'services/query';
+import { LiteraryIcon } from 'components/LocalIcons';
 import PageHeader from 'components/layout/PageHeader';
+import { handleInputChange } from 'helpers/buttonActions';
 
+const apiTable = 'v_literary';
+const editTable = 'edit_literary';
+const listTable = 'list_literary';
+const idCol = 'entry_id';
 
 const LeftHalf = ({ currData, setCurrData }) => {
   const leftMenuItems = [
@@ -37,6 +41,7 @@ const LeftHalf = ({ currData, setCurrData }) => {
     menuDefs.translation,
     menuDefs.original,
     menuDefs.commentary,
+    menuDefs.copyright
   ];
 
   return (
@@ -62,79 +67,121 @@ const LeftHalf = ({ currData, setCurrData }) => {
       <DataEntry id="book" >
         <BookFields currData={currData} setCurrData={setCurrData} />
       </DataEntry>
-      } 
+      }
+      <DataEntry id="copyright" >
+        <CopyrightFields currData={currData} setCurrData={setCurrData} />
+      </DataEntry>
     </LeftStack>
   );
 };
 
-const RightHalf = ({ currData, setCurrData }) => {
-  const currUUID = useMemo(() => currData?.uuid, [currData?.uuid]);
-  const currPlace = useMemo(() => currData?.place, [currData?.place]);
-  const currBiblio = useMemo(() => currData?.bibliography, [currData?.bibliography]);
-  const userRole = useStore(state => state.userRole);
+const ViewLeftHalf = ({ currData }) => {
+  return (
+    <ViewStack currData={currData} >
+      <DataView id="info" rolling >
+        <IdFields currData={currData} />
+        <LitFields currData={currData} />
+        <DatingFields currData={currData} />
+        <PrisonFields currData={currData} />
+        <AMIFields currData={currData} />
 
-  const rightMenuItems = [
-    menuDefs.map,
-    menuDefs.rel,
+        <TranslationFields currData={currData} />
+        <OriginalTextFields currData={currData} />
+        <InventoryFields currData={currData} />
+        <CommentaryFields currData={currData} />
+        <CopyrightFields currData={currData} />
+      </DataView>
+    </ViewStack>
+  );
+}
+
+
+const RightHalf = ({ currData, setCurrData, userRole }) => {
+  const currUUID = useMemo(() => currData?.uuid, [currData?.uuid]);
+  const currBiblio = useMemo(() => currData?.bibliography, [currData?.bibliography]);
+  const editMode = useStore(state => state.editMode);
+
+  // Build base menu items (without disabled flags)
+  const rightMenuItems = React.useMemo(() => {
+    const items = [
     menuDefs.links,
     menuDefs.documents,
     menuDefs.biblio,
+    menuDefs.viewmap,
     menuDefs.images,
-  ];
+    ];
+    if (userRole !== 'anonymous') items.push(menuDefs.rel);
+    if (userRole === 'admin') items.push(menuDefs.audit);
+    return items;
+  }, [userRole]);
 
-  if (userRole === 'admin') {
-    rightMenuItems.push(menuDefs.audit);
+  const updateData = (bibliography) => {
+    const newData = {
+      target: {
+        name: "bibliography",
+        value: bibliography
+      }
+    }
+    handleInputChange(newData, currData, setCurrData);
   }
 
-  return (
-    <RightStack currData={currData} menuItems={rightMenuItems} >
-      <ReadMap 
-        currPlace={currPlace}
-        parent={'literary'}
-      />
-      <div className="thirtyheight">
-        <Grid container spacing={2} paddingTop={2} > 
-          <PlaceFields currData={currData} setCurrData={setCurrData} />
-        </Grid>
-      </div>
-      <Relationships
-        currUUID={currUUID}
-        parent={'literary'}
-      />
+  const children = (
+    <>
       <Links
         parent={'literary'}
       />
       <Documents
         parent={'literary'}
-      />   
+      />
       <Bibliography
-        currUUID={currUUID}
         currBiblio={currBiblio}
+        currUUID={currUUID}
+        updateParent={updateData}
+        parent={'literary'}
+      />
+      <ViewMap
+        currData={currData}
+        setCurrData={editMode ? setCurrData : null}
         parent={'literary'}
       />
       <Images
         parent={'literary'}
       />
-{ userRole === 'admin' && (
-      <Audit 
-        parent={'literary'}
-      />
-)}
+      { userRole !== 'anonymous' && (
+        <Relationships
+          currUUID={currUUID}
+          parent={'literary'}
+        />
+      )}
+      { userRole === 'admin' && (
+        <Audit parent={'literary'} />
+      )}
+    </>
+  );
+
+  return editMode ? (
+    <RightStack currData={currData} menuItems={rightMenuItems}>
+      {children}
     </RightStack>
+  ) : (
+    <ViewStack currData={currData} menuItems={rightMenuItems} right>
+      {children}
+    </ViewStack>
   );
 };
 
 const Literary = () => {
-  let { id } = useParams(); // Grabs the entryID from the URL  
+  let { id } = useParams(); // Grabs the entryID from the URL
   console.log("Render Literary");
 
-  const setTableOpen = useStore(state => state.setTableOpen);
   const currData = useStore(state => state.currLit);
   const setCurrData = useStore(state => state.setCurrLit);
   const setCurrUuid = useStore(state => state.setCurrUuid);
   const storedUuid = useStore(state => state.currUuid);
-  const setCurrEntryId = useStore(state => state.setCurrEntryId);  
+  const setCurrEntryId = useStore(state => state.setCurrEntryId);
   const [dataForDb, setDataForDb] = useState(null);
+  const editMode = useStore(state => state.editMode);
+  const userRole = useStore(state => state.userRole);
 
   const navigate = useNavigate();
 
@@ -146,39 +193,21 @@ const Literary = () => {
     };
     if (currData?.uuid && currData.uuid !== storedUuid) {
       setCurrUuid(currData.uuid);
-    };
+      setCurrEntryId(currData.entry_id);
+    }
   }, [currData]);
 
-
-  const apiTable = 'v_literary';
+  const { loadCurrData } = useDataLoader();
+  useEffect(() => {
+    loadCurrData(id, apiTable, currData, setCurrData, idCol);
+  }, [id]);
 
   useCrudActions({
     setSelectedRowData: setCurrData,
     selectedRowData: dataForDb,
     viewTable: apiTable,
-    editTable: 'edit_literary'
+    editTable: editTable
   });
-
-  useEffect(() => {
-    if (id){
-      const loadData = async () => {
-        try {
-          const getData = await makeRequest('get', `${apiTable}?entry_id=eq.${id}`, {}, {});
-          setCurrData(getData[0])
-        } catch (error) {
-          console.error('Could not load data for record:', error);
-        }
-      };
-      loadData();
-      setCurrEntryId(id);
-    } else if(currData){
-      navigate(currData.entry_id)
-    } else {
-      setTableOpen(true)
-    }
-  }, [id]);
-
-  const idCol = 'entry_id';
 
   const listColumns = [
     colDef.uuid,
@@ -186,32 +215,38 @@ const Literary = () => {
     colDef.entryName,
     standardColDef('lit_author', 'Author', 2),
     colDef.placeName,
+    standardColDef('lit_doc', 'Document', 2),
+    colDef.publications,
     colDef.dateStart,
     colDef.dateEnd,
-    colDef.indexTopics,
-    colDef.tags,
-    colDef.completeBool,
   ];
+  if (false) {
+    listColumns.push(colDef.completeBool, colDef.indexTopics,
+    colDef.tags);
+  }
 
   return (
     <>
       <PageHeader
         IconComponent={LiteraryIcon}
         title="Literary Sources"
-        setTableOpen={setTableOpen}
         currData={currData}
       />
       <PageContent>
         <HalfPage>
-          <LeftHalf currData={currData} setCurrData={setCurrData} />
+          { editMode ? (
+            <LeftHalf currData={currData} setCurrData={setCurrData} />
+          ) : (
+            <ViewLeftHalf currData={currData} />
+          )}
         </HalfPage>
         <HalfPage>
-          <RightHalf currData={currData} setCurrData={setCurrData} />
+          <RightHalf currData={currData} setCurrData={setCurrData} userRole={userRole} />
         </HalfPage>
       </PageContent>
       <TableDrawer 
         columns={listColumns}
-        listTable={'list_literary'}
+        listTable={listTable}
         idCol={idCol}
       />
       <EntryNavigator

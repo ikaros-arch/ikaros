@@ -1,21 +1,53 @@
 import React from 'react';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import LaunchIcon from '@mui/icons-material/Launch';
-import { useStore } from 'services/store';
-import { 
+import { useStore } from '@/stores/store';
+import {
   InputText,
-  SingleSelect, 
+  SingleSelect,
 } from 'components/input/InputFields';
-import { 
-  handleInputChange, 
+import {
+  ViewSingleSelect,
+  ViewText
+} from 'components/visualisations/ViewFields';
+import {
+  handleInputChange,
 } from 'helpers/buttonActions';
-import { DataSubEntry } from 'components/layout/Sheets';
+import { DataSubEntry, DataSubView } from 'components/layout/Sheets';
 
 const DocFields = ({ currData, setCurrData }) => {
   console.log("Render DocumentaryFields")
   const terms = useStore(state => state.terms);
+
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={"Source data"} rolling >
+        <ViewSingleSelect
+          label="Document Type"
+          value={currData?.doc_type}
+          options={terms?.doc_type}
+          optionLabel="term_name"
+          optionValue="uuid"
+          link={`../Vocabulary/Term/${currData?.doc_type}`}
+        />
+        <ViewSingleSelect
+          label="Support"
+          value={currData?.doc_support}
+          options={terms?.doc_support}
+          optionLabel="term_name"
+          optionValue="uuid"
+          link={`../Vocabulary/Term/${currData?.doc_support}`}
+        />
+        <ViewText
+          label="Trismegistos"
+          value={currData?.doc_tm}
+          link={`https://www.trismegistos.org/text/${currData?.doc_tm}`}
+        />
+      </DataSubView>
+    );
+  }
 
   return (
     <DataSubEntry heading={"Source data"} >
@@ -66,8 +98,8 @@ const DocFields = ({ currData, setCurrData }) => {
             currData={currData}
             setCurrData={setCurrData}
             options={terms?.doc_format}
-            optionLabel="term_name" 
-            optionValue="uuid" 
+            optionLabel="term_name"
+            optionValue="uuid"
           />
         </Grid>
       )}

@@ -3,7 +3,7 @@ import { Cite, plugins } from "@citation-js/core";
 import "@citation-js/plugin-isbn";
 import { v4 as uuidv4 } from 'uuid';
 import Box from '@mui/material/Box';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Modal from '@mui/material/Modal';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -16,28 +16,18 @@ import ExpandMore from '@mui/icons-material/ExpandMore';
 import ExpandLess from '@mui/icons-material/ExpandLess';
 import SaveIcon from '@mui/icons-material/Save';
 import CloseIcon from '@mui/icons-material/Close';
-import { useStore } from 'services/store';
+import AddIcon from '@mui/icons-material/Add';
+import FindInPageIcon from '@mui/icons-material/FindInPage';
+import { useStore } from '@/stores/store';
+import { extractGreekTextFromTEI } from 'helpers/tei';
 import { MediaInventoryFields, MetadataFields, ResourceFields } from 'components/input/MediaFields';
 import { LookupInput, JsonInput } from 'components/input/BibliographyFields';
 import { makeRequest } from 'services/query';
+import Switch from '@mui/material/Switch';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import { modalPanelClass } from 'helpers/modalStyle';
 
-
-
-const modalStyle = {
-  position: 'absolute',
-  top: '50%',
-  left: '77%',
-  transform: 'translate(-50%, -50%)',
-  width: '45%',
-  height: '90%',
-  bgcolor: 'background.paper',
-  boxShadow: 24,
-  padding: 4,
-  overflow: 'auto', 
-};
-
-// Define the component
-const NewMediaModalComponent = ({ type, open, setOpen, editData, setUpdate }) => {
+const NewMediaModalComponent = ({ type, open, setOpen, editData, editTable='edit_media', setUpdate }) => {
   console.log("Render Media Upload")
   const [newData, setNewData] = useState([]);
   const setSnackbarOpen = useStore(state => state.setSnackbarOpen);
@@ -59,10 +49,10 @@ const NewMediaModalComponent = ({ type, open, setOpen, editData, setUpdate }) =>
       if (editData) {
         const updateData = {...newData, updated_at: formatISO(new Date()), updated_by: activeActor?.uuid || null};
         const updatedRow = await makeRequest(
-                                  'PATCH', 
-                                  `edit_media?uuid=eq.${newData.uuid}`,
-                                  updateData, 
-                                  "Prefer: return=representation"
+                                  'PATCH',
+                                  `${editTable}?uuid=eq.${newData.uuid}`,
+                                  updateData,
+                                  { Prefer: "return=representation" }
                                 );
         console.log('Resource updated: ', updatedRow);
         setSnackbarData ({
@@ -72,17 +62,17 @@ const NewMediaModalComponent = ({ type, open, setOpen, editData, setUpdate }) =>
         });
       } else {
         const updateData = {
-          ...newData, 
-          parent_type: entryId?.charAt(0) || null, 
-          parent: uuid || null, 
-          updated_at: formatISO(new Date()), 
+          ...newData,
+          parent_type: entryId?.charAt(0) || null,
+          parent: uuid || null,
+          updated_at: formatISO(new Date()),
           updated_by: activeActor?.uuid || null
         };
         const updatedRow = await makeRequest(
                                   'POST', 
-                                  `edit_media`,
+                                  editTable,
                                   updateData, 
-                                  "Prefer: return=representation"
+                                  { Prefer: "return=representation" }
                                 );
         console.log('New resource added updated: ', updatedRow);
         setSnackbarData ({
@@ -108,7 +98,7 @@ const NewMediaModalComponent = ({ type, open, setOpen, editData, setUpdate }) =>
   const cancelUpload = () => {
     setNewData([]);
     setOpen(false);
-  };  
+  };
 
   return (
       <Modal
@@ -117,7 +107,7 @@ const NewMediaModalComponent = ({ type, open, setOpen, editData, setUpdate }) =>
         aria-labelledby="new-media-modal"
         aria-describedby="new-media-modal-description"
       >
-        <Box sx={modalStyle}>
+        <Box className={modalPanelClass()}>
           <Typography id="new-media-modal" variant="h6" component="h2">
             {editData ? 'Edit ' : 'Add New '} {type ? type : 'Media'}
           </Typography>
@@ -161,11 +151,11 @@ const NewMediaModalComponent = ({ type, open, setOpen, editData, setUpdate }) =>
 // Create a memoized version
 const NewMediaModal = React.memo(NewMediaModalComponent);
 
-// Define the component 
 const NewBibliographyModalComponent = ({ newData, setNewData, saveData, open, setOpen, edit }) => {
   console.log("Render Bibliography modal");
   const [expanded, setExpanded] = useState(false);
   const [formattedHtml, setFormattedHtml] = useState(""); // State for formatted HTML
+  const [updateTrigger, setUpdateTrigger] = useState(0); // Force update trigger
 
   useEffect(() => {
     setExpanded(edit);
@@ -178,23 +168,21 @@ const NewBibliographyModalComponent = ({ newData, setNewData, saveData, open, se
   useEffect(() => {
     if (newData) {
       try {
-        console.log("Formatting new bibliography: ", newData);
-        const html = newData.format("bibliography", { format: "html", template: "apa" });
-        console.log("Formatted HTML: ", html);
+        //console.log("Formatting new bibliography: ", newData);
+        const html = newData.format("bibliography", { format: "html", style: "apa" });
+        //console.log("Formatted HTML: ", html);
         setFormattedHtml(html); // Update the state with the formatted HTML
       } catch (error) {
         console.error("Error formatting bibliography: ", error);
         setFormattedHtml("<p>Error formatting bibliography</p>");
       }
     }
-  }, [newData]); // Trigger when newData changes
+  }, [newData, updateTrigger]); // Also trigger when updateTrigger changes
 
   async function fetchBiblio(source) {
     try {
-      console.log("source");
-      console.log(source);
       const cslJson = newData.format('bibliography');
-      console.log(cslJson);
+      //console.log(cslJson);
       const fetchedData = await Cite.async(source); // Fetch data
       setNewData(fetchedData); // Update state after successful async lookup
     } catch (error) {
@@ -202,12 +190,17 @@ const NewBibliographyModalComponent = ({ newData, setNewData, saveData, open, se
       const customCslJson = [{
         "id": uuidv4(),
         "type": "book",
-        "title": source   
+        "title": source
       }];
       const fetchedCustomData = await Cite.async(customCslJson); // Fetch custom data
       setNewData(fetchedCustomData); // Update state after successful async lookup
     }
   }
+
+  // Alternative: Force update trigger when Cite object is mutated
+  const forceUpdate = () => {
+    setUpdateTrigger(prev => prev + 1);
+  };
 
   const cancelUpload = () => {
     setNewData(new Cite());
@@ -236,13 +229,15 @@ const NewBibliographyModalComponent = ({ newData, setNewData, saveData, open, se
       aria-labelledby="new-biblio-modal"
       aria-describedby="new-biblio-modal-description"
     >
-      <Box sx={modalStyle}>
+      <Box className={modalPanelClass()}>
         <Typography id="new-biblio-modal" variant="h6" component="h2">
           {edit ? "Edit" : "Add New"} Bibliographic Item
         </Typography>
-        <Grid container spacing={2} padding={1}>
+        <Grid container spacing={2} sx={{
+          padding: 1
+        }}>
           <Grid size={{ xs: 12 }}>
-            <LookupInput newData={newData} fetchBiblio={fetchBiblio} />
+            <LookupInput newData={newData} fetchBiblio={fetchBiblio} forceUpdate={forceUpdate} />
           </Grid>
           <Grid size={{ xs: 12 }}>
             <Typography gutterBottom variant="subtitle1" component="p">
@@ -257,7 +252,7 @@ const NewBibliographyModalComponent = ({ newData, setNewData, saveData, open, se
               </IconButton>
             </Typography>
             <Collapse in={expanded} timeout="auto" unmountOnExit>
-              <JsonInput newData={newData} fetchBiblio={fetchBiblio} />
+              <JsonInput newData={newData} fetchBiblio={fetchBiblio} forceUpdate={forceUpdate} />
             </Collapse>
           </Grid>
           <Grid size={{ xs: 12 }}>
@@ -300,4 +295,186 @@ const NewBibliographyModalComponent = ({ newData, setNewData, saveData, open, se
 // Create a memoized version
 const NewBibliographyModal = React.memo(NewBibliographyModalComponent);
 
-export { NewMediaModal, NewBibliographyModal };
+
+const LookupModalComponent = ({ type, dest, open, setOpen }) => {
+  console.log("Render Lookup Modal")
+  const [greekText, setGreekText] = useState("");
+  const [tmId, setTmId] = useState("");
+  const [title, setTitle] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [checked, setChecked] = useState({ greekText: true, tmId: false, title: true });
+  const [showLineNumbers, setShowLineNumbers] = useState(true);
+  const currData = useStore(state => state.currDoc);
+  const setCurrData = useStore(state => state.setCurrDoc);
+
+  // Helper to fetch and extract Greek text from papyri.info TEI XML
+  const fetchAndExtractGreek = async (source) => {
+    setLoading(true);
+    setError("");
+    setGreekText("");
+    setTmId("");
+    setTitle("");
+    try {
+      let url = source.trim();
+      // Remove any protocol and ensure https
+      url = url.replace(/^https?:\/\//, "");
+      const teiUrl = `https://${url}/source`;
+      const res = await fetch(teiUrl);
+      if (!res.ok) throw new Error("Failed to fetch TEI XML");
+      const xml = await res.text();
+      const { greekText, tmId, title } = extractGreekTextFromTEI(xml, showLineNumbers);
+      if (!greekText && !tmId && !title) {
+        setError("No relevant data found in TEI XML.");
+      }
+      setGreekText(greekText);
+      setTmId(tmId);
+      //setTitle(`Papyri.info: ${title}`);
+      setTitle('Duke Databank of Documentary Papyri, Papyri.info (© CC-BY-3.0)')
+    } catch (e) {
+      console.error("Error fetching or parsing TEI XML:", e);
+      setError("Failed to fetch or parse TEI XML.");
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    if (dest && greekText) {
+      fetchAndExtractGreek(dest);
+    }
+  }, [showLineNumbers]);
+
+  const handleImport = () => {
+    if (!setCurrData) return;
+    let updated = { ...currData };
+    if (checked.greekText && greekText) updated.original_text = greekText;
+    if (checked.tmId && tmId) updated.tm_id = tmId;
+    if (checked.title && title) updated.original_text_source = title;
+    console.log("Updating current data with:", updated);
+    setCurrData(updated);
+    setOpen(false);
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={() => { setOpen(false); }}
+      aria-labelledby="lookup-modal"
+      aria-describedby="lookup-modal-description"
+    >
+      <Box className={modalPanelClass()}>
+        <Typography id="lookup-modal" variant="h6" component="h2">
+          Lookup {type ? type : 'resource'}
+        </Typography>
+        <Grid container spacing={2} >
+          <Grid size={{ xs: 12 }}>
+            <Card >
+              <CardActionArea>
+                <CardContent onClick={() => { fetchAndExtractGreek(dest) }} disabled={loading}>
+                  <FindInPageIcon />
+                  <Typography gutterBottom variant="subtitle1" component="p">
+                    {loading ? "Loading..." : "Import from papyri.info"}
+                  </Typography>
+                </CardContent>
+              </CardActionArea>
+            </Card>
+          </Grid>
+          <Grid size={{ xs: 12 }}>
+            <Box sx={{ mt: 2 }}>
+              {error && <Typography color="error" variant="body2">{error}</Typography>}
+              {(greekText || tmId || title) && (
+                <Box sx={{ mt: 2 }}>
+                  {greekText && (
+                    <Box sx={{ mb: 2 }}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={checked.greekText}
+                          onChange={e => setChecked(c => ({ ...c, greekText: e.target.checked }))}
+                        />
+                        <Typography variant="subtitle2" component="span" sx={{ ml: 1 }}>Extracted Greek Text</Typography>
+                      </label>
+                      <FormControlLabel
+                        control={
+                          <Switch
+                            checked={showLineNumbers}
+                            onChange={e => setShowLineNumbers(e.target.checked)}
+                            color="primary"
+                          />
+                        }
+                        label="Show line numbers"
+                        sx={{ ml: 2}}
+                      />
+                      <Box sx={{ whiteSpace: 'pre-wrap', border: '1px solid #ccc', borderRadius: 1, p: 1, mb: 1, fontFamily: 'serif', fontSize: 16 }}>
+                        {greekText}
+                      </Box>
+                    </Box>
+                  )}
+                  {tmId && (
+                    <Box sx={{ mb: 2 }}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={checked.tmId}
+                          onChange={e => setChecked(c => ({ ...c, tmId: e.target.checked }))}
+                        />
+                        <Typography variant="subtitle2" component="span" sx={{ ml: 1 }}>Trismegistos ID</Typography>
+                      </label>
+                      <Box sx={{ border: '1px solid #ccc', borderRadius: 1, p: 1, mb: 1, fontFamily: 'monospace', fontSize: 16 }}>
+                        {tmId}
+                      </Box>
+                    </Box>
+                  )}
+                  {title && (
+                    <Box sx={{ mb: 2 }}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={checked.title}
+                          onChange={e => setChecked(c => ({ ...c, title: e.target.checked }))}
+                        />
+                        <Typography variant="subtitle2" component="span" sx={{ ml: 1 }}>Original Language Source</Typography>
+                      </label>
+                      <Box sx={{ border: '1px solid #ccc', borderRadius: 1, p: 1, mb: 1, fontFamily: 'monospace', fontSize: 16 }}>
+                        {title}
+                      </Box>
+                    </Box>
+                  )}
+                </Box>
+              )}
+            </Box>
+          </Grid>
+          <Grid size={{ xs: 6 }}>
+            <Card >
+              <CardActionArea>
+                <CardContent onClick={() => { handleImport() }}>
+                  <AddIcon />
+                  <Typography gutterBottom variant="subtitle1" component="p">
+                    Add Selected Fields
+                  </Typography>
+                </CardContent>
+              </CardActionArea>
+            </Card>
+          </Grid>
+          <Grid size={{ xs: 6 }}>
+            <Card >
+              <CardActionArea>
+                <CardContent onClick={() => { setOpen(false) }}>
+                  <CloseIcon />
+                  <Typography gutterBottom variant="subtitle1" component="p">
+                    Cancel
+                  </Typography>
+                </CardContent>
+              </CardActionArea>
+            </Card>
+          </Grid>
+        </Grid>
+      </Box>
+    </Modal>
+  );
+};
+
+// Create a memoized version
+const LookupModal = React.memo(LookupModalComponent);
+
+export { NewMediaModal, NewBibliographyModal, LookupModal };

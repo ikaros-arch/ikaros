@@ -1,11 +1,12 @@
 import React, {useState, useEffect } from 'react';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import DeleteIcon from '@mui/icons-material/Delete';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { InputWrapper } from '@/components/layout/InputWrapper';
 import {
   InputText,
+  InputPercent,
   InputTextMulti,
   SingleSelect,
   MultiSelect
@@ -17,7 +18,7 @@ import {
    const InputAmount = ({ localData, setLocalData, toolTip }) => {
     return (
         <Grid size={{ xs: 4, sm: 3, md: 3 }}>
-            <InputText
+            <InputPercent
             name="amount"
             label="Amount (%)"
             value={localData?.amount}
@@ -25,15 +26,8 @@ import {
                     ...prevData,
                     [event.target.name]: event.target.value
                 }))}
-            validation='percent'
-            inputProps={{
-                type: 'text',
-                min: 0, 
-                max: 100, 
-                pattern: "^[0-9]*$",                
-            }}          
             toolTip={toolTip}
-            />        
+            />
         </Grid>
     );
   };
@@ -96,7 +90,7 @@ const FindSpecsFields = ({ currData, setCurrData, name, label, terms, handleDele
           }}
         >
           <DeleteIcon />
-        </IconButton>        
+        </IconButton>
         <Grid size={{ xs: 12, sm: 6 }}>
           <SingleSelect
             name="class"

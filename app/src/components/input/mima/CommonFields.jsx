@@ -1,15 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import LaunchIcon from '@mui/icons-material/Launch';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
+import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Rating from '@mui/material/Rating';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
+import { linkBuilder, sortStringArray, addDaysString } from '@/helpers/transformers';
 import {
   InputText,
   InputTextMulti,
@@ -19,16 +20,31 @@ import {
   CheckInput
 } from 'components/input/InputFields';
 import {
+  ViewText,
+  ViewTextMulti,
+  ViewDateRange,
+  ViewSingleSelect,
+  ViewMultiSelect,
+  ViewMultiFree,
+  ViewMarkdown
+} from 'components/visualisations/ViewFields';
+import {
   handleInputChange,
 } from 'helpers/buttonActions';
 import { TextEditor } from 'components/input/MarkDownEditor'
-import { DataSubEntry } from 'components/layout/Sheets';
+import { DataSubEntry, DataSubView } from 'components/layout/Sheets';
 
 export const IdFields = ({ currData, setCurrData }) => {
   console.log("Render IdFields")
 
+  if (!setCurrData) {
+    return null;
+  }
+
   return (
-    <Grid container spacing={1} padding={1} size={{ xs:12 }}> 
+    <Grid container spacing={1} size={{ xs:12 }} sx={{
+      padding: 1
+    }}>
       <Grid size={{ xs: 4, sm: 3, md: 3 }}>
         <InputText
           name="entry_id"
@@ -50,11 +66,27 @@ export const IdFields = ({ currData, setCurrData }) => {
 };
 
 export const InventoryFields = ({ currData, setCurrData }) => {
-  console.log("Render CommonFields")
+  console.log("Render InventoryFields")
+  const heading = "Inventory and Publication";
   const userRole = useStore(state => state.userRole);
   
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewText
+          label="Inventory"
+          value={currData?.inventory}
+        />
+        <ViewText
+          label="Publication"
+          value={currData?.publications}
+        />
+      </DataSubView>
+    );
+  }
+
   return (
-    <DataSubEntry heading={"Inventory and Publication"} >
+    <DataSubEntry heading={heading} >
       <Grid size={{ xs: 12 }}>
         <InputTextMulti
           name="inventory"
@@ -62,7 +94,7 @@ export const InventoryFields = ({ currData, setCurrData }) => {
           value={currData?.inventory}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
           rows={2}
-        />  
+        />
       </Grid>
       <Grid size={{ xs: 12 }}>
         <InputTextMulti
@@ -70,7 +102,7 @@ export const InventoryFields = ({ currData, setCurrData }) => {
           label="Publication"
           value={currData?.publications}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          rows={2}
+          rows={4}
         />
       </Grid>
     </DataSubEntry>
@@ -83,13 +115,14 @@ export const DatingFields = ({ currData, setCurrData }) => {
   const [startEra, setStartEra] = useState("AD");
   const [endEra, setEndEra] = useState("AD");
   const [inputChange, setInputChange] = useState(false);
+  const heading = "Dating";
 
   // Helper function to remove era from the date string
   const formatDateString = (dateString) => {
     // Remove ' BC' if present
     let formatted = dateString.replace(/\s*BC$/, '');
     // Then, replace leading zeros in the year part of the date string.
-    formatted = formatted.replace(/^0+/, '');
+    //formatted = formatted.replace(/^0+/, '');
     return formatted;
   };
 
@@ -101,10 +134,17 @@ export const DatingFields = ({ currData, setCurrData }) => {
       if (matches && matches.length === 3) {
         const start = matches[1];
         const end = matches[2];
+
+        // Start: shown as-is (inclusive)
         setStartDate(formatDateString(start));
-        setEndDate(formatDateString(end));
         setStartEra(start.includes('BC') ? 'BC' : 'AD');
-        setEndEra(end.includes('BC') ? 'BC' : 'AD');
+
+        // End: stored exclusive -> show inclusive (exclusive minus 1 day)
+        const storedEndDate = formatDateString(end);
+        const storedEndEra = end.includes('BC') ? 'BC' : 'AD';
+        const incl = addDaysString(storedEndDate, storedEndEra, -1, true);
+        setEndDate(incl.date);
+        setEndEra(incl.era);
       } 
     } else {
       setStartDate('');
@@ -112,16 +152,37 @@ export const DatingFields = ({ currData, setCurrData }) => {
       setStartEra('AD');
       setEndEra('AD');
     }
-
   }, [currData]);
+
+
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewDateRange
+          label="Termini Post and Ante Quem"
+          value={currData?.dating ? currData.dating : ''}
+        />
+        <ViewTextMulti
+          label="Basis for dating"
+          value={currData?.dating_notes}
+        />
+      </DataSubView>
+    );
+  }
 
   // Update and format the date range state
   const formatAndSetDateRange = () => {
-      console.log('Formatting date range');
-      console.log(startEra);
-
+    // Build start (inclusive) as-is
     const formattedStartDate = `${startDate}${startEra === 'AD' ? '' : ' BC'}`;
-    const formattedEndDate = `${endDate}${endEra === 'AD' ? '' : ' BC'}`;
+    // Build end as exclusive: UI shows inclusive -> store +1 day
+    let formattedEndDate = '';
+    if (endDate) {
+      const excl = addDaysString(endDate, endEra, +1, true);
+      formattedEndDate = `${excl.date}${excl.era === 'AD' ? '' : ' BC'}`;
+    } else {
+      // If no end date entered, keep empty (or decide policy)
+      formattedEndDate = '';
+    }
     const formattedDateRange = `["${formattedStartDate}", "${formattedEndDate}")`;
     updateCurrData(formattedDateRange);
   };
@@ -141,7 +202,7 @@ export const DatingFields = ({ currData, setCurrData }) => {
 
   const handleEndDateChange = (e) => {
     setEndDate(e.target.value);
-    setInputChange(true);    
+    setInputChange(true);
   };
 
   // Handle era changes
@@ -168,7 +229,7 @@ export const DatingFields = ({ currData, setCurrData }) => {
 
 
   return (
-    <DataSubEntry heading={"Dating"} >
+    <DataSubEntry heading={heading} >
       <Grid size={{ xs: 6, sm: 6, md: 8, xl: 4 }}>
         <InputText
           name="startDate"
@@ -221,9 +282,33 @@ export const DatingFields = ({ currData, setCurrData }) => {
 export const PlaceFields = ({ currData, setCurrData }) => {
   const places = useStore(state => state.places);
   const navigate = useNavigate();
+  const heading = "Location";
+
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewSingleSelect
+          label="Place"
+          value={currData?.place}
+          options={places}
+          optionLabel="name"
+          optionValue="uuid"
+          link={`../Vocabulary/Place/${currData?.place}`}
+        />
+        <ViewText
+          label="Place source"
+          value={currData?.place_source}
+        />
+        <ViewTextMulti
+          label="Place comment"
+          value={currData?.place_comment}
+        />
+      </DataSubView>
+    );
+  }
 
   return (
-      <DataSubEntry heading={"Location"}>
+      <DataSubEntry heading={heading}>
         <Grid size={{ xs: 8, sm: 3, md: 8, xl: 6 }}>
           <SingleSelect
             name="place"
@@ -237,7 +322,7 @@ export const PlaceFields = ({ currData, setCurrData }) => {
               <InputAdornment position="end">
                 <IconButton
                   aria-label="Open"
-                  onClick={() => currData?.place && navigate(`../Vocabulary/Place/${currData.place}`)}
+                  onClick={() => currData?.place && navigate(`/Vocabulary/Place/${currData.place}`)}
                   edge="end"
                 >
                   <LaunchIcon />
@@ -267,44 +352,39 @@ export const PlaceFields = ({ currData, setCurrData }) => {
   );
 };
 
-export const ViewLocFields = ({ currData }) => {
-  console.log("Render ViewLocFields")
-  console.log(currData);
-  return (
-      <DataSubEntry heading={"Location Metadata"}>
-        <Grid size={{ xs:12 }}>
-          <Stack spacing={2}>
-            <Typography variant="body1">
-              <strong>Name:</strong> {currData?.name || 'N/A'}
-            </Typography>
-            <Typography variant="body1">
-              <strong>Modern Name:</strong> {currData?.name_modern || 'N/A'}
-            </Typography>
-            <Typography variant="body1">
-              <strong>Authorities:</strong>
-            </Typography>
-            {currData?.authorities ? (
-              Object.entries(currData.authorities).map(([key, value]) => (
-                <Typography key={key} variant="body2">
-                  <strong>{key}:</strong> {value['dc:title'] || 'N/A'} - <a href={value['dc:identifier']} target="_blank" rel="noopener noreferrer">{value['dc:identifier']}</a>
-                </Typography>
-              ))
-            ) : (
-              <Typography variant="body2">
-                No Linked Data sources set.
-              </Typography>
-            )}
-          </Stack>
-        </Grid> 
-      </DataSubEntry>
-  );
-};
-
 export const PrisonFields = ({ currData, setCurrData }) => {
   const terms = useStore(state => state.terms);
+  const heading = "Prison Data";
+
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewText
+          label="Length of incarceration"
+          value={currData?.incarceration_length}
+        />
+        <ViewText
+          label="Carceral language"
+          value={currData?.carceral_language}
+        />
+        <ViewText
+          label="Named carceral facility"
+          value={currData?.prison_name}
+        />
+        <ViewSingleSelect
+          label="Type of carceral facility"
+          value={currData?.prison_type}
+          options={terms.prison_type}
+          optionLabel="term_name"
+          optionValue="uuid"
+          link={`../Vocabulary/Term/${currData?.prison_type}`}
+        />
+      </DataSubView>
+    );
+  }
 
   return (
-    <DataSubEntry heading={"Prison Data"} >
+    <DataSubEntry heading={heading} >
       <Grid size={{ xs: 12, sm: 6, md: 6, xl: 4 }} >
         <InputText
           name="incarceration_length"
@@ -346,9 +426,38 @@ export const PrisonFields = ({ currData, setCurrData }) => {
 
 export const AMIFields = ({ currData, setCurrData }) => {
   const terms = useStore(state => state.terms);
+  const heading = "AMI Metadata";
+  const sortedBookAppearance = useMemo(
+    () => sortStringArray(currData?.book_appearance),
+    [currData?.book_appearance]
+  );
+
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewMultiSelect
+          label="Tags"
+          value={currData?.tag}
+          options={terms.tag}
+          optionLabel="term_name"
+          optionValue="uuid"
+          link={linkBuilder(currData?.tag, '../Vocabulary/Term/')}
+        />
+        <ViewText
+          label={
+            <>Appearance in <Box component='span' sx={{
+              fontStyle: 'italic'
+            }}>Ancient Mediterranean Incarceration</Box></>
+          }
+          value={sortedBookAppearance}
+          toolTip={"Page numbers, chapters or sections referring to appearance in Ancient Mediterranean Incarceration."}
+        />
+      </DataSubView>
+    );
+  }
 
   return (
-    <DataSubEntry heading={"AMI Metadata"} >
+    <DataSubEntry heading={heading} >
       <Grid size={{ xs: 12, sm: 6, xl: 8 }} >
         <MultiSelect
           name="tag"
@@ -356,17 +465,21 @@ export const AMIFields = ({ currData, setCurrData }) => {
           currData={currData}
           setCurrData={setCurrData}
           options={terms.tag}
-          optionLabel="term_name" 
-          optionValue="uuid" 
+          optionLabel="term_name"
+          optionValue="uuid"
         />
       </Grid>
       <Grid size={{ xs: 12, sm: 6, md: 6, xl: 4 }} >
         <MultiFree
           name="book_appearance"
-          label="Appearance in AMI"
+          label={
+            <>Appearance in <Box component='span' sx={{
+              fontStyle: 'italic'
+            }}>Ancient Mediterranean Incarceration</Box></>
+          }
           currData={currData}
           setCurrData={setCurrData}
-          toolTip={"Page numbers, chapters  or sections reffering to appearance in Ancient Mediterranean Incarceration."}
+          toolTip={"Page numbers, chapters or sections referring to appearance in Ancient Mediterranean Incarceration."}
         />
       </Grid>
     </DataSubEntry>
@@ -375,6 +488,47 @@ export const AMIFields = ({ currData, setCurrData }) => {
 
 export const BookFields = ({ currData, setCurrData }) => {
   const terms = useStore(state => state.terms);
+    if (!setCurrData) {
+      return (
+        <DataSubView heading={heading} rolling >
+          <Box>
+            <Typography component="legend">Inclusion Candidate</Typography>
+            <Rating
+              id="inclusion_candidate"
+              name="inclusion_candidate"
+              value={currData?.inclusion_candidate}
+              precision={1}
+              max={5}
+            />
+            <Typography component="span"> {currData?.inclusion_candidate}</Typography>
+          </Box>
+          <ViewMultiSelect
+            label="Index topics"
+            value={currData?.index_topic}
+            options={terms.index_topic}
+            optionLabel="term_name"
+            optionValue="uuid"
+            link={linkBuilder(currData?.index_topic, '../Vocabulary/Term/')}
+          />
+          <ViewMultiSelect
+            label="Keywords"
+            value={currData?.keyword}
+            options={terms.keyword}
+            optionLabel="term_name"
+            optionValue="uuid"
+            link={linkBuilder(currData?.keyword, '../Vocabulary/Term/')}
+          />
+          <ViewMultiFree
+            label="Book Appearance"
+            value={currData?.book_appearance}
+          />
+          <ViewText
+            label="Book Appearance"
+            value={currData?.book_appearance}
+          />
+        </DataSubView>
+      );
+    }
 
   return (
     <DataSubEntry heading={"Book Fields"} >
@@ -388,7 +542,7 @@ export const BookFields = ({ currData, setCurrData }) => {
             precision={1}
             max={5}
           />
-          <Typography component="span">  {currData?.inclusion_candidate}</Typography>
+          <Typography component="span"> {currData?.inclusion_candidate}</Typography>
       </Grid>
       <Grid size={{ xs: 12, sm: 12, xl: 9 }} >
         <MultiSelect
@@ -397,8 +551,8 @@ export const BookFields = ({ currData, setCurrData }) => {
           currData={currData}
           setCurrData={setCurrData}
           options={terms.index_topic}
-          optionLabel="term_name" 
-          optionValue="uuid" 
+          optionLabel="term_name"
+          optionValue="uuid"
         />
       </Grid>
       <Grid size={{ xs: 12, sm: 12, xl: 6 }} >
@@ -423,10 +577,10 @@ export const BookFields = ({ currData, setCurrData }) => {
       <Grid size={{ xs: 12, sm: 12, xl: 6 }} >
       <InputText
           name="book_appearance"
-          label="Appearance in AMI"
+          label="Appearance in Ancient Mediterranean Incarceration"
           value={currData?.book_appearance}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          toolTip={"Page numbers reffering to appearance in Ancient Mediterranean Incarceration."}
+          toolTip={"Page numbers referring to appearance in Ancient Mediterranean Incarceration."}
         />
       </Grid>
       <Grid size={{ xs: 12 }} >
@@ -443,7 +597,7 @@ export const BookFields = ({ currData, setCurrData }) => {
           label="Include Picture"
           currData={currData}
           setCurrData={setCurrData}
-        /> 
+        />
       </Grid>
       { currData?.book_picture &&
       <>
@@ -470,11 +624,28 @@ export const BookFields = ({ currData, setCurrData }) => {
 };
 
 export const TranslationFields = ({ currData, setCurrData }) => {
+  const heading = "Translation";
+
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewMarkdown
+          text={currData.translation}
+        />
+        <ViewText
+          label="Translation Source"
+          value={currData?.translation_source}
+        />
+      </DataSubView>
+    );
+  }
 
   return (
-    <DataSubEntry heading={"Translation"} >
-      <Grid container spacing={1} padding={1} size={{ xs:12, xl:12 }}>
-        <TextEditor 
+    <DataSubEntry heading={heading} >
+      <Grid container spacing={1} size={{ xs:12, xl:12 }} sx={{
+        padding: 1
+      }}>
+        <TextEditor
           id='translation'
           currData={currData}
           setCurrData={setCurrData}
@@ -491,12 +662,48 @@ export const TranslationFields = ({ currData, setCurrData }) => {
     </DataSubEntry>
   );
 };
+
+
+
 export const OriginalTextFields = ({ currData, setCurrData }) => {
+  const heading = "Original Language Text";
+  const [greekText, setGreekText] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const uuid = useStore(state => state.currUuid);
+
+  useEffect(() => {
+    // Reset state when currData changes
+    if (currData && currData.original_text_source) {
+      setGreekText("");
+      setLoading(false);
+      setError("");
+    }
+  }, [uuid]);
+
+
+
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewMarkdown
+          text={currData.original_text}
+          label={'Text'}
+        />
+        <ViewText
+          label="Source"
+          value={currData?.original_text_source}
+        />
+      </DataSubView>
+    );
+  }
 
   return (
-    <DataSubEntry heading={"Original Language Text"} >
-      <Grid container spacing={1} padding={1} size={{ xs:12, xl:12 }}>
-        <TextEditor 
+    <DataSubEntry heading={heading} >
+      <Grid container spacing={1} size={{ xs:12, xl:12 }} sx={{
+        padding: 1
+      }}>
+        <TextEditor
           id='original_text'
           currData={currData}
           setCurrData={setCurrData}
@@ -516,11 +723,53 @@ export const OriginalTextFields = ({ currData, setCurrData }) => {
 
 export const CommentaryFields = ({ currData, setCurrData }) => {
   const userRole = useStore(state => state.userRole);
+  const heading = "AMI Database Commentary";
+
+  if (!setCurrData && !currData?.public_commentary) {
+    return null;
+  }
+
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewMarkdown
+          text={currData.ami_comment}
+          label={'Commentary'}
+        />
+        {(userRole !== 'anonymous') &&
+          <ViewTextMulti
+            label="Commentary note"
+            value={currData?.note_commentary}
+          />
+        }
+        <ViewMarkdown
+          text={currData.commentary}
+          label="Other scholarly commentary"
+        />
+        {(userRole !== 'anonymous') &&
+          <ViewTextMulti
+            label="Note"
+            value={currData?.note_general}
+          />
+        }
+      </DataSubView>
+    );
+  }
 
   return (
-    <DataSubEntry heading={"Prison Project Database Commentary"} >
-      <Grid container spacing={1} padding={1} size={{ xs:12, xl:12 }}>
-        <TextEditor 
+    <DataSubEntry heading={heading} >
+      <Grid size={{ xs: 12 }} >
+        <CheckInput
+          name="public_commentary"
+          label="Make commentary public"
+          currData={currData}
+          setCurrData={setCurrData}
+        />
+      </Grid>
+      <Grid container spacing={1} size={{ xs:12, xl:12 }} sx={{
+        padding: 1
+      }}>
+        <TextEditor
           id='ami_comment'
           currData={currData}
           setCurrData={setCurrData}
@@ -535,29 +784,57 @@ export const CommentaryFields = ({ currData, setCurrData }) => {
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
         />
       </Grid>
-      {(userRole === 'admin' || userRole === 'read_write') && 
-      <>
-        <Grid container spacing={1} size={{ xs:12, xl:12 }}>
-          <Typography variant="subtitle1" >
-            Other scholarly commentary
-          </Typography> 
-          <TextEditor 
-            id='commentary'
-            currData={currData}
-            setCurrData={setCurrData}
-          />
-        </Grid>
-        <Grid size={{ xs: 12 }}>
-          <InputTextMulti
-            name="note_general"
-            label="Note"
-            value={currData?.note_general}
-            onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-            rows={4}
-          />
-        </Grid>
-      </>
-      }
+      <Grid container spacing={1} size={{ xs:12, xl:12 }}>
+        <Typography variant="caption" sx={{
+          color: "text.secondary"
+        }} >
+          Other scholarly commentary
+        </Typography>
+        <TextEditor
+          id='commentary'
+          currData={currData}
+          setCurrData={setCurrData}
+        />
+      </Grid>
+      <Grid size={{ xs: 12 }}>
+        <InputTextMulti
+          name="note_general"
+          label="Note"
+          value={currData?.note_general}
+          onBlur={(data) => handleInputChange(data, currData, setCurrData)}
+          rows={4}
+        />
+      </Grid>
+    </DataSubEntry>
+  );
+};
+
+export const CopyrightFields = ({ currData, setCurrData }) => {
+  console.log("Render CopyrightFields")
+  const heading = "Commentary author(s) and copyright information";
+  
+  if (!setCurrData) {
+    return (
+      <DataSubView heading={heading} rolling >
+        <ViewText
+          label="Commentary author(s) and copyright information"
+          value={currData?.copyright}
+        />
+      </DataSubView>
+    );
+  }
+
+  return (
+    <DataSubEntry heading={heading} >
+      <Grid size={{ xs: 12 }}>
+        <InputTextMulti
+          name="copyright"
+          label="Commentary author(s) and copyright information"
+          value={currData?.copyright}
+          onBlur={(data) => handleInputChange(data, currData, setCurrData)}
+          rows={3}
+        />
+      </Grid>
     </DataSubEntry>
   );
 };

@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { isMobile, isTablet } from 'react-device-detect';
 import L from "leaflet";
-import 'leaflet.gridlayer.googlemutant';
 import "@geoman-io/leaflet-geoman-free";
 import { makeRequest } from 'services/query';
 //import useCrudActions from 'components/CrudActions';
@@ -30,16 +29,12 @@ const DAREBasemap = L.tileLayer(" https://dh.gu.se/tiles/imperium/{z}/{x}/{y}.pn
   attribution: 'Map data from DARE, CC-BY 4.0 Johan Åhlfeldt, Centre for Digital Humanities University of Gothenburg',
 });
 
-const GoogleSat = L.gridLayer.googleMutant({
-  type: "satellite", // valid values are 'roadmap', 'satellite', 'terrain' and 'hybrid'
-});
 
 const baseMaps = {
-  "DARE": DAREBasemap,
-  "Google Sat": GoogleSat,
   "Esri Sat": EsriSatBasemap,
   "Esri Topo": EsriTopoBasemap,
-  "Esri Shade": EsriHillshadeBasemap
+  "Esri Shade": EsriHillshadeBasemap,
+  "DARE": DAREBasemap
 }
 
 // Set up default Leaflet icon properties
@@ -66,12 +61,13 @@ const backgroundStyle = {
   fillOpacity: 0.5 // Fill opacity
 };
 
-const EditMap = ({ currData, setCurrData, staticTable, parent }) => {
+const EditMap = ({ currData, setCurrData, staticTable, parent, mapName }) => {
   const mapRef = useRef();
   const currDataRef = useRef(currData);
   const layersRef = useRef({});
 
   const [dataForDb, setDataForDb] = useState(null);
+  //const [mapId, setMapId] = useState('map');
   const [backgroundData, setBackgroundData] = useState([]);
   const [geoJsonForMap, setGeoJsonForMap] = useState(null);
   const buttonAction = useStore(state => state.buttonAction);
@@ -81,6 +77,15 @@ const EditMap = ({ currData, setCurrData, staticTable, parent }) => {
   let userMarker = null;
   let activeLayer = null;
   let coords = null;
+  let mapId = 'map';
+  if (mapName) {
+    mapId = mapName;
+  }
+//  useEffect(() => {
+//    if (mapName) {
+//      setMapId(mapName);
+//    }
+//  }, [mapName]);
 
   useEffect(() => {
     let geometryData = {};
@@ -219,7 +224,7 @@ const EditMap = ({ currData, setCurrData, staticTable, parent }) => {
 
       const style = document.createElement("style");
       style.innerHTML = `
-        .leaflet-bar button, 
+        .leaflet-bar button,
         .leaflet-bar a,
         .leaflet-control-layers-toggle {
           width: ${buttonSize} !important;
@@ -242,7 +247,7 @@ const EditMap = ({ currData, setCurrData, staticTable, parent }) => {
 
       document.head.appendChild(style);
 
-      mapRef.current = L.map("map", {
+      mapRef.current = L.map(mapId, { // Use the unique mapId here
         center: defaultPosition,
         zoom: 3,
         maxZoom: 20,
@@ -274,7 +279,7 @@ const EditMap = ({ currData, setCurrData, staticTable, parent }) => {
         drawCircleMarker: false,
         drawText: false
       });
-      // L.control.layers(baseMaps).addTo(mapRef.current);
+      //L.control.layers(baseMaps).addTo(mapRef.current);
       new LocateControl({
         position: "topright"
       }).addTo(mapRef.current);
@@ -380,7 +385,8 @@ const EditMap = ({ currData, setCurrData, staticTable, parent }) => {
   }, [backgroundData]);
 
   return (
-    <div className="sheet-element" id="map" style={{ width: "100%" }} />
+    // Use the unique mapId here
+    <div className="sheet-element" id={mapId} style={{ width: "100%" }} />
   );
 };
 
@@ -425,11 +431,11 @@ const ReadMap = ({currData, parent}) => {
           EsriSatBasemap
         ],
       });
-      L.control.layers(baseMaps).addTo(mapRef.current);
+      //L.control.layers(baseMaps).addTo(mapRef.current);
     };
   }, []);
 
-  useEffect(() => {    
+  useEffect(() => {
       // Add GeoJSON to map
       const staticLayer = L.geoJSON(staticGeometries).addTo(mapRef.current);
        console.log("StaticLayer:");

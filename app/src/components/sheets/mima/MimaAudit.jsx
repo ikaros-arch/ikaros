@@ -1,10 +1,10 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import { ViewTable } from 'components/layout/Table';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { isUUID } from 'helpers/validation';
-import { standardColDef, jsonColDef } from 'helpers/tableRenders';
+import { standardColDef, jsonColDef } from '@/helpers/renderers';
 import { ScrollSheet } from 'components/layout/Sheets';
 
 
@@ -33,7 +33,7 @@ const Audit = ({ parent }) => {
   ];
 
   return (
-    <ScrollSheet id="audit" >
+    <ScrollSheet id="audit" heading={'Audit Log'} >
       <div className="thirtyheight" >
         <ViewTable
           columns={listColumns}
@@ -42,7 +42,9 @@ const Audit = ({ parent }) => {
         />
       </div>
       <div className="halfheight" >
-        <Grid container spacing={2} paddingTop={2} >
+        <Grid container spacing={2} sx={{
+          paddingTop: 2
+        }} >
         </Grid>
       </div>
     </ScrollSheet>

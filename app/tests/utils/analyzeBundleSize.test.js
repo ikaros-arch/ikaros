@@ -7,7 +7,9 @@ import path from 'path';
 
 const srcDir = path.resolve(__dirname, '../../src');
 
-describe('Component Size Analysis', () => {
+// Scans the whole source tree: on a cold run (first run after an install) that
+// can exceed the 5 s default test timeout, so this suite gets 30 s.
+describe('Component Size Analysis', { timeout: 30_000 }, () => {
   it('should identify large component files', () => {
     const SIZE_THRESHOLD = 20 * 1024; // 20KB for raw file size (lower than before because we're not bundling)
     const componentFiles = findComponentFiles();

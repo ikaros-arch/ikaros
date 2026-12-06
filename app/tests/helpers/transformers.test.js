@@ -9,16 +9,19 @@ import {
 } from '../../src/helpers/transformers';
 
 describe('transformers', () => {
+  // The UI works with inclusive ranges: Postgres returns a daterange in its
+  // canonical [start,end) form, the form shows the last *included* day, and
+  // saving [start,last] is canonicalised back by Postgres (since 2025-04-30).
   describe('parsePostgresDateRange', () => {
-    it('should parse a valid PostgreSQL daterange string', () => {
+    it('should turn an exclusive end into the last included day', () => {
       const range = '[2012-06-01,2013-09-15)';
       const result = parsePostgresDateRange(range);
-      
+
       expect(result.length).toBe(2);
       expect(result[0] instanceof Date).toBe(true);
       expect(result[1] instanceof Date).toBe(true);
       expect(result[0].toISOString().split('T')[0]).toBe('2012-06-01');
-      expect(result[1].toISOString().split('T')[0]).toBe('2013-09-15');
+      expect(result[1].toISOString().split('T')[0]).toBe('2013-09-14');
     });
 
     it('should return [null, null] for empty or null input', () => {
@@ -41,19 +44,25 @@ describe('transformers', () => {
   });
 
   describe('formatToPostgresDateRange', () => {
-    it('should format valid Date objects to a PostgreSQL daterange string', () => {
+    it('should format valid Date objects to an inclusive daterange string', () => {
       const startDate = new Date('2012-06-01');
       const endDate = new Date('2013-09-15');
       const result = formatToPostgresDateRange([startDate, endDate]);
-      
-      expect(result).toBe('[2012-06-01,2013-09-15)');
+
+      expect(result).toBe('[2012-06-01,2013-09-15]');
     });
 
     it('should handle null or invalid dates', () => {
-      expect(formatToPostgresDateRange([null, null])).toBe('[,)');
-      expect(formatToPostgresDateRange([new Date('2012-06-01'), null])).toBe('[2012-06-01,)');
-      expect(formatToPostgresDateRange([null, new Date('2013-09-15')])).toBe('[,2013-09-15)');
-      expect(formatToPostgresDateRange([new Date('invalid'), new Date('invalid')])).toBe('[,)');
+      expect(formatToPostgresDateRange([null, null])).toBe('[,]');
+      expect(formatToPostgresDateRange([new Date('2012-06-01'), null])).toBe('[2012-06-01,]');
+      expect(formatToPostgresDateRange([null, new Date('2013-09-15')])).toBe('[,2013-09-15]');
+      expect(formatToPostgresDateRange([new Date('invalid'), new Date('invalid')])).toBe('[,]');
+    });
+
+    it('should round-trip a canonical range to the same set of days', () => {
+      // [2012-06-01,2013-09-15) and [2012-06-01,2013-09-14] are the same daterange.
+      expect(formatToPostgresDateRange(parsePostgresDateRange('[2012-06-01,2013-09-15)')))
+        .toBe('[2012-06-01,2013-09-14]');
     });
   });
 

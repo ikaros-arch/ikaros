@@ -1,0 +1,30 @@
+{
+  "short_name": "IKAROS",
+  "name": "IKAROS field recording",
+  "description": "IKAROS archaeological field recording system.",
+
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "48x48 32x32",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "trowel192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "trowel512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "start_url": "../",
+  "display": "standalone",
+  "theme_color": "#000000",
+  "background_color": "#f1f1f1"
+}

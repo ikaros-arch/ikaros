@@ -1,8 +1,8 @@
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-# Run the backup script every hour
-0 * * * * /usr/local/bin/backup.sh
-
-# Run daily backups at midnight
-0 0 * * * root /usr/local/bin/backup.sh
+# System crontab (installed to /etc/cron.d/), so each line needs a user field.
+# Run the backup script every hour. backup.sh decides internally whether a
+# given run is also a daily (00:00), weekly (Sunday) or monthly (1st) backup,
+# so the hourly trigger covers all tiers - no separate midnight line needed.
+0 * * * * root /usr/local/bin/backup.sh

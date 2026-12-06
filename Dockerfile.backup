@@ -1,12 +1,29 @@
-FROM postgres:16
+# Base image with postgres tools and cron for backup
+FROM postgres:16-trixie AS base
 
 RUN apt-get update && apt-get install -y cron && rm -rf /var/lib/apt/lists/*
 
+
+# Final backup image
+FROM base AS backup
 COPY scripts/backup/backup.sh /usr/local/bin/backup.sh
 RUN chmod +x /usr/local/bin/backup.sh
 
 COPY scripts/backup/crontab /etc/cron.d/postgres-backup
-RUN chmod 0644 /etc/cron.d/postgres-backup && crontab /etc/cron.d/postgres-backup
-RUN sed -i '/session    required     pam_loginuid.so/c\#session    required   pam_loginuid.so' /etc/pam.d/cron
+RUN chmod 0644 /etc/cron.d/postgres-backup
 
-CMD ["cron", "-f"]
+COPY scripts/backup/backup-entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+
+# Migration stage (no cron, just psql and migration scripts)
+FROM base AS migration
+WORKDIR /migrations
+
+COPY scripts/schema-migration/migrate-entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+COPY scripts/schema-migration/ensure_migration_table.sql /ensure_migration_table.sql
+RUN chmod +x /ensure_migration_table.sql
+
+ENTRYPOINT ["/entrypoint.sh"]

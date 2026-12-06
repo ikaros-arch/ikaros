@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import TableDrawer from 'components/layout/TableDrawer';
-import { standardColDef } from 'helpers/tableRenders';
+import { standardColDef } from '@/helpers/renderers';
 import { PageContent, FullPage, ScrollSheet } from "components/layout/Sheets";
 import { makeRequest } from 'services/query';
 import RelationshipGraph from 'components/visualisations/excavation/RelationshipGraph';
@@ -21,7 +21,6 @@ const listColumns = [
 const Relationships = () => {
   console.log("Render Relationships");
   const [loading, setLoading] = useState(false);
-  const setTableOpen = useStore(state => state.setTableOpen);
   const setFilteredRows = useStore(state => state.setFilteredRows);
 
   useEffect(() => {
@@ -45,12 +44,11 @@ const Relationships = () => {
       <PageHeader
         IconComponent={RelationshipIcon}
         title="Relationships"
-        setTableOpen={setTableOpen}
       />
       <PageContent>
         <FullPage>
-          <ScrollSheet id="rel">
-            <RelationshipGraph useFilterRows currUUID={''} />
+          <ScrollSheet id="rel" scrollable >
+            <RelationshipGraph useFilterRows />
           </ScrollSheet>
         </FullPage>
       </PageContent>

@@ -1,23 +1,23 @@
 import React, { useEffect, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useStore } from 'services/store';
+import { useParams } from 'react-router-dom';
+import { useStore } from '@/stores/store';
+import { useDataLoader } from 'hooks/useDataLoader';
 import useCrudActions from '@/hooks/useCrudActions';
-import { 
-  MediaInventoryFields, 
-  MetadataFields, 
-  ParentFields, 
-  ResourceFields 
+import {
+  MediaInventoryFields,
+  MetadataFields,
+  ParentFields,
+  ResourceFields
 } from 'components/input/MediaFields';
 import MediaViewer from 'components/visualisations/MediaViewer';
 import TableDrawer from 'components/layout/TableDrawer';
-import { standardColDef } from 'helpers/tableRenders';
+import { standardColDef } from '@/helpers/renderers';
 import Audit from 'components/sheets/mima/MimaAudit';
 import { MediaIcon } from 'components/LocalIcons';
 import { Threed } from 'components/sheets/mima/Mima3d';
-import { PageContent, HalfPage, LeftStack, DataEntry, ScrollSheet } from 'components/layout/Sheets';
+import { PageContent, HalfPage, LeftStack, DataEntry, ScrollSheet, ViewStack, DataView } from 'components/layout/Sheets';
 import PageHeader from 'components/layout/PageHeader';
 import { ReadMap } from 'components/sheets/mima/MimaMap';
-import { makeRequest } from 'services/query';
 import { NavRight, menuDefs } from 'components/layout/NavMenu';
 
 
@@ -35,23 +35,36 @@ const LeftHalf = ({ currData, setCurrData }) => {
   );
 };
 
+const ViewLeftHalf = ({ currData }) => {
+
+  return (
+    <ViewStack currData={currData} >
+      <DataView id="form" >
+        <MediaInventoryFields currData={currData} />
+        <MetadataFields currData={currData} />
+        <ParentFields currData={currData} />
+        <ResourceFields currData={currData} />
+      </DataView>
+    </ViewStack>
+  );
+};
 
 const Media = () => {
   console.log("Render Media");
-  let { id } = useParams(); // Grabs the entryID from the URL  
+  let { id } = useParams(); // Grabs the entryID from the URL
 
-  const setTableOpen = useStore(state => state.setTableOpen);
   const currData = useStore(state => state.currMedia);
   const setCurrData = useStore(state => state.setCurrMedia);
   const setCurrUuid = useStore(state => state.setCurrUuid);
   const storedUuid = useStore(state => state.currUuid);
   const userRole = useStore(state => state.userRole);
+  const editMode = useStore(state => state.editMode);
 
-  const currUUID = useMemo(() => currData?.uuid, [currData?.uuid]);
-  const currPlace = useMemo(() => currData?.place, [currData?.place]);
+  const currPlace = useMemo(() => currData?.geom, [currData?.geom]);
 
-  const apiTable = 'edit_media';
-  const navigate = useNavigate();
+  const idCol = 'uuid';
+  const apiTable  = userRole === 'anonymous' ? 'edit_media_restricted' : 'edit_media';
+  const listTable = userRole === 'anonymous' ? 'list_media_restricted' : 'list_media';
 
   useEffect(() => {
     if (currData?.uuid && currData.uuid !== storedUuid) {
@@ -59,22 +72,9 @@ const Media = () => {
     };
   }, [currData]);
 
+  const { loadCurrData } = useDataLoader();
   useEffect(() => {
-    if (id){
-      const loadData = async () => {
-        try {
-          const getData = await makeRequest('get', `${apiTable}?uuid=eq.${id}`, {}, {});
-          setCurrData(getData[0])
-        } catch (error) {
-          console.error('Could not load data for record:', error);
-        }
-      };
-      loadData();
-    } else if(currData){
-      navigate(currData.entry_id)
-    } else {
-      setTableOpen(true)
-    }
+    loadCurrData(id, apiTable, currData, setCurrData, idCol);
   }, [id]);
 
   useCrudActions({
@@ -85,7 +85,7 @@ const Media = () => {
   });
 
   const listColumns = [
-    standardColDef('media_id', 'Id'),
+    standardColDef('title', 'Title'),
     standardColDef('media_type', 'Type'),
     standardColDef('parent_type', 'Parent Type'),
     standardColDef('parent', 'Parent'),
@@ -94,8 +94,10 @@ const Media = () => {
 
   const rightMenuItems = [
     menuDefs.viewer,
-    menuDefs.map,
   ];
+  if (currPlace) {
+    rightMenuItems.push(menuDefs.map);
+  }
   if (userRole === 'admin') {
     rightMenuItems.push(menuDefs.audit);
   }
@@ -105,11 +107,14 @@ const Media = () => {
       <PageHeader
         IconComponent={MediaIcon}
         title="Media"
-        setTableOpen={setTableOpen}
       />
       <PageContent>
         <HalfPage>
-          <LeftHalf currData={currData} setCurrData={setCurrData} />
+          { editMode ? (
+            <LeftHalf currData={currData} setCurrData={setCurrData} />
+          ) : (
+            <ViewLeftHalf currData={currData} />
+          )}
         </HalfPage>
         <HalfPage>
           { currData?.media_type === '06483fe6-591c-4c49-81fd-c820fa280689' ?
@@ -117,28 +122,32 @@ const Media = () => {
               currData={currData}
               parent={'media'}
             /> :
-            <ScrollSheet id="viewer">
-              <MediaViewer 
+            <ScrollSheet id="viewer" scrollable >
+              <MediaViewer
                 currData={currData}
                 parent={'media'}
-              /> 
+              />
             </ScrollSheet>
           }
-          <ReadMap 
+{ currPlace && (
+          <ReadMap
             currPlace={currPlace}
             parent={'media'}
           />
+)}
 { userRole === 'admin' && (
-          <Audit 
+          <Audit
             parent={'media'}
           />
 )}
+{ rightMenuItems.length > 1 && (
           <NavRight menuItems={rightMenuItems} />
-        </HalfPage>
+        )}
+      </HalfPage>
       </PageContent>
-      <TableDrawer 
+      <TableDrawer
         columns={listColumns}
-        listTable={'list_media'}
+        listTable={listTable}
       />
     </>
   );

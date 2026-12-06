@@ -1,4 +1,4 @@
-# Makefile for ikaros-recording
+# Makefile for ikaros-MIMA
 # Based on work by Viral Ganatra (https://github.com/viralganatra/docker-nodejs-best-practices ) under the MIT license
 # Expanded and adapted for multi-distro use by Hallvard Indgjerd
 # 
@@ -26,11 +26,11 @@ UNAME_M := $(shell uname -m)
 
 # Set POSTGRES_IMAGE based on architecture
 ifeq ($(UNAME_M),x86_64)
-	POSTGRES_IMAGE := postgis/postgis:16-3.4
+	POSTGRES_IMAGE := postgis/postgis:16-3.6
 else ifeq ($(UNAME_M),armv7l)
-	POSTGRES_IMAGE := nickblah/postgis:16-postgis-3.4
+	POSTGRES_IMAGE := nickblah/postgis:16-postgis-3.6
 else ifeq ($(UNAME_M),aarch64)
-	POSTGRES_IMAGE := nickblah/postgis:16-postgis-3.4
+	POSTGRES_IMAGE := nickblah/postgis:16-postgis-3.6
 else
 	$(error Unsupported architecture)
 endif
@@ -100,7 +100,7 @@ sync: ##@git Add, commit and sync all files with git repository (the env var COM
 ###################################################################################################
 ## APP 
 ###################################################################################################
-.PHONY: build build-no-cache start start-detached start-db start-prod stop shell prune refresh refresh-app
+.PHONY: build build-no-cache start start-detached start-db start-prod stop shell prune refresh refresh-app migrate
 
 build: ##@app Build the application with all containers
 	@echo "Detected OS: $(OS_NAME) $(OS_VERSION)"
@@ -142,7 +142,7 @@ start-prod: ##@app Start only the database-related services
 	@echo "Detected architecture: $(UNAME_M)"
 	@echo "Using $(COMPOSE_CMD)"
 	@echo "Starting production build..."
-	@$(COMPOSE_CMD) up -d postgres pgadmin postgrest keycloak npm storage-api mediaserver otterwiki ikaros-prod
+	@$(COMPOSE_CMD) up -d postgres pgadmin postgrest keycloak npm storage-api otterwiki oauth2-proxy ikaros-prod
 
 stop: ##@app Stop the environment
 	@echo "Detected OS: $(OS_NAME) $(OS_VERSION)"
@@ -184,6 +184,13 @@ prune: ##@app Remove all stopped containers, and volumes, networks and images no
 	@echo "Using docker system prune -a"
 	@echo ""
 	docker system prune -a	
+
+migrate:
+	@echo "Detected OS: $(OS_NAME) $(OS_VERSION)"
+	@echo "Detected architecture: $(UNAME_M)"
+	@echo "Using $(COMPOSE_CMD)"
+	@echo ""
+	$(COMPOSE_CMD) run --rm migrate
 
 ###################################################################################################
 ## HELP

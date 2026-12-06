@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate  } from 'react-router-dom';
 import { geoJSON } from 'leaflet';
-import { MapContainer, GeoJSON, Marker, Circle, useMap } from 'react-leaflet'
-import Grid from '@mui/material/Grid2';
+import { MapContainer, GeoJSON, Marker, Circle, useMap, TileLayer } from 'react-leaflet'
+import Grid from '@mui/material/Grid';
 import Autocomplete from '@mui/material/Autocomplete';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -10,12 +10,11 @@ import Paper from "@mui/material/Paper";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import CardActionArea from '@mui/material/CardActionArea';
-import GoogleMutantLayer from 'components/GoogleMutant';
 import AddIcon from '@mui/icons-material/Add';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import LocationSearchingIcon from '@mui/icons-material/LocationSearching';
 import SettingsBackupRestoreIcon from '@mui/icons-material/SettingsBackupRestore';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import { makeRequest } from 'services/query';
 
 function LocationMarker( {selectedItem, getLocation} ) {
@@ -95,7 +94,7 @@ const SurveySelGrid = () => {
 
   const handlePress = async (target) => {
     if (target === 'select') {
-      const updateData = await makeRequest('post', `edit_grid`, data, 'Prefer: return=representation');
+      const updateData = await makeRequest('post', `edit_grid`, data, { Prefer: "return=representation" });
       const getData = await makeRequest('get', `view_grid?uuid=eq.${updateData[0].uuid}`, {}, {});
       setCurrData(getData[0]);
       console.log(getData);
@@ -104,8 +103,16 @@ const SurveySelGrid = () => {
   };
 
   return (
-    <Grid container spacing={1} padding={1} sx={{ paddingTop: '22px' }}>
-      <Grid size={{ xs: 3, sm: 3, md: 3, lg: 2 }} order={{xs: 7, sm: 3 }}>
+    <Grid
+      container
+      spacing={1}
+      sx={{
+        padding: 1,
+        paddingTop: '22px'
+      }}>
+      <Grid size={{ xs: 3, sm: 3, md: 3, lg: 2 }} sx={{
+        order: {xs: 7, sm: 3 }
+      }}>
         <Card >
           <CardActionArea>
           { !getLocation ?
@@ -119,8 +126,10 @@ const SurveySelGrid = () => {
           }
           </CardActionArea>
         </Card>  
-      </Grid>                                          
-      <Grid size={{ xs: 3, sm: 3, md: 3 }} order={{ xs: 1 }}>
+      </Grid>
+      <Grid size={{ xs: 3, sm: 3, md: 3 }} sx={{
+        order: { xs: 1 }
+      }}>
           <TextField
             label="Grid ID"
             variant="outlined"
@@ -130,8 +139,10 @@ const SurveySelGrid = () => {
             value={data.grid_no || null}
             onChange={(event) => setData({ ...data, 'grid_no': event.target.value })} 
           />   
-      </Grid>                                          
-      <Grid size={{ xs: 9, sm: 6, md: 6 }} order={{ xs: 2 }}>   
+      </Grid>
+      <Grid size={{ xs: 9, sm: 6, md: 6 }} sx={{
+        order: { xs: 2 }
+      }}>   
         <Autocomplete
           disablePortal
           id="sel_scape"
@@ -149,8 +160,10 @@ const SurveySelGrid = () => {
           )}   
           renderInput={(params) => <TextField {...params} label="Select scape" variant="outlined" />}
         />
-      </Grid>                              
-      <Grid size={{ xs: 12, sm: 12, md: 6, lg: 6 }} order={{ xs: 5 }} >
+      </Grid>
+      <Grid size={{ xs: 12, sm: 12, md: 6, lg: 6 }} sx={{
+        order: { xs: 5 }
+      }} >
         <Paper 
           elevation={1}
           sx={{ 
@@ -167,7 +180,10 @@ const SurveySelGrid = () => {
             zoom={15} 
             scrollWheelZoom={true}
           >
-            <GoogleMutantLayer />
+            <TileLayer
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+              attribution="Map data &copy; Esri"
+            />
             {scapes.map((option) => (
               option.geojson &&
               <GeoJSON 
@@ -191,8 +207,10 @@ const SurveySelGrid = () => {
             <LocationMarker selectedItem={selectedItem} getLocation={getLocation} />
           </MapContainer>
         </Paper>  
-      </Grid>   
-      <Grid size={{ xs: 6, sm: 6, md: 6, lg: 6 }} order={{ xs: 7 }}>
+      </Grid>
+      <Grid size={{ xs: 6, sm: 6, md: 6, lg: 6 }} sx={{
+        order: { xs: 7 }
+      }}>
         <Card >
           <CardActionArea>
             <CardContent 
@@ -205,7 +223,9 @@ const SurveySelGrid = () => {
           </CardActionArea>
         </Card>        
       </Grid>
-      <Grid size={{ xs: 6, sm: 6, md: 6, lg: 6 }} order={{ xs: 8, sm: 7 }}>
+      <Grid size={{ xs: 6, sm: 6, md: 6, lg: 6 }} sx={{
+        order: { xs: 8, sm: 7 }
+      }}>
         <Card >
           <CardActionArea>
             <CardContent onClick={() => handlePress('select')}>
@@ -216,7 +236,7 @@ const SurveySelGrid = () => {
             </CardContent>
           </CardActionArea>
         </Card> 
-      </Grid>                      
+      </Grid>
     </Grid>
   );
 };

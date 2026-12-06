@@ -1,26 +1,28 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { formatISO } from 'date-fns';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
-import Typography from "@mui/material/Typography";
 import LaunchIcon from '@mui/icons-material/Launch';
 import IconButton from '@mui/material/IconButton';
 import Button from '@mui/material/Button';
 import InputAdornment from '@mui/material/InputAdornment';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import {
   InputText,
+  InputInteger,
+  InputDecimal,
   ToggleButtons,
-  InputTextMulti, 
+  InputTextMulti,
   SingleSelect,
 } from 'components/input/InputFields';
 import FindSpecsFields from 'components/input/excavation/FindSpecsFields';
-import { 
+import {
   handleInputChange,
 } from 'helpers/buttonActions';
 import { TextEditor } from 'components/input/MarkDownEditor'
 import { DataSubEntry } from 'components/layout/Sheets';
+import { recordPath } from 'helpers/recordRoutes';
 
 export const InventoryFields = ({ currData, setCurrData }) => {
   console.log("Render Find InventoryFields")
@@ -28,24 +30,21 @@ export const InventoryFields = ({ currData, setCurrData }) => {
   const terms = useStore(state => state.terms);
 
   return (
-    <Grid container spacing={1} padding={1} size={{ xs: 12, xl: 12 }}>
+    <Grid container spacing={1} size={{ xs: 12, xl: 12 }} sx={{
+      padding: 1
+    }}>
       <Grid size={{ xs: 4, sm: 3, md: 3 }}>
         <InputText
           name="identifier"
           label="Id"
           value={currData?.identifier}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          validation='integer'
-          inputProps={{
-            type: 'text',
-            pattern: "^[0-9]+$" //integer
-          }}
-          toolTip='Find number: a numeric (integer) find number.'
+          toolTip='Find number: alphanumeric identifier (letters and/or digits).'
         />
       </Grid>
-      <Grid 
+      <Grid
         size={{ xs: 8, sm: 9 }}
-        sx={{ 
+        sx={{
             display: 'flex',
             justifyContent: 'flex-end',
             alignItems: 'center',
@@ -64,28 +63,14 @@ export const InventoryFields = ({ currData, setCurrData }) => {
   );
 };
 
-export const DescriptionFields = ({ currData, setCurrData }) => {
-
-  return (
-    <DataSubEntry heading={"Description"}>
-      <Grid container spacing={1} padding={1} size={{ xs: 12, xl: 12 }}>
-        <TextEditor
-          id='description'
-          currData={currData}
-          setCurrData={setCurrData}
-        />
-      </Grid>
-    </DataSubEntry>
-  );
-};
-
 export const FindFields = ({ currData, setCurrData }) => {  
   console.log("Render FindFields")
   const navigate = useNavigate();  
-  const contexts = useStore(state => state.contexts);
+  const ASUs = useStore(state => state.ASUs);
   const trenches = useStore(state => state.trenches);
   const phases = useStore(state => state.phases);
   const terms = useStore(state => state.terms);
+  const actors = useStore(state => state.actors);
 
   return (
     <DataSubEntry>
@@ -113,7 +98,7 @@ export const FindFields = ({ currData, setCurrData }) => {
             <InputAdornment position="end">
               <IconButton
                 aria-label="Open"
-                onClick={() => currData?.trench && navigate(`../Trench/${currData.trench}`)}
+                onClick={() => currData?.trench && navigate(`/Trench/${currData.trench}`)}
                 edge="end"
               >
                 <LaunchIcon />
@@ -124,18 +109,22 @@ export const FindFields = ({ currData, setCurrData }) => {
       </Grid>
       <Grid size={{ xs: 6, sm: 6, md: 6, xl: 6 }}>
         <SingleSelect
-          name="context"
-          label="Context"
+          name="asu"
+          label="Context - ASU"
           currData={currData}
           setCurrData={setCurrData}
-          options={contexts}
+          options={ASUs}
           optionLabel="label"
           optionValue="value"
           endAdornment={(
             <InputAdornment position="end">
               <IconButton
                 aria-label="Open"
-                onClick={() => currData?.context && navigate(`../Context/${currData.context}`)}
+                onClick={() => {
+                  const selectedASU = ASUs.find(asu => asu.value === currData.asu);
+                  const path = recordPath('Context', selectedASU?.context_type, selectedASU?.context);
+                  if (path) navigate(path);
+                }}
                 edge="end"
               >
                 <LaunchIcon />
@@ -155,6 +144,29 @@ export const FindFields = ({ currData, setCurrData }) => {
           optionValue="uuid" 
         />
       </Grid>
+      <Grid size={{ xs: 12, sm: 6, md: 6, xl: 6 }}>
+        <SingleSelect
+          name="origin"
+          label="Find origin"
+          currData={currData}
+          setCurrData={setCurrData}
+          options={terms.bag_origin}
+          optionLabel="label"
+          optionValue="value"
+          toolTip='How was the find retrieved?'
+        />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 12, md: 12, xl: 6 }}>
+        <SingleSelect
+          name="created_by"
+          label="Created by"
+          currData={currData}
+          setCurrData={setCurrData}
+          options={actors}
+          optionLabel="name"
+          optionValue="uuid"
+        />
+      </Grid>
       <Grid size={{ xs: 12 }}>
         <InputTextMulti
           name="description"
@@ -171,95 +183,74 @@ export const FindFields = ({ currData, setCurrData }) => {
 export const FindDimensionsFields = ({ currData, setCurrData }) => {
   console.log("Render FindDimensionsFields")
   return (
-    <DataSubEntry heading={"Dimensions"}>
+    <DataSubEntry heading={"Dimensions"} helpPage="Recording Guide/Finds and Samples Recording">
       <Grid size={{ xs: 6, sm: 4 }}>
-        <InputText
+        <InputDecimal
           name="artefact_length"
           label="Length"
           value={currData?.artefact_length}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          inputProps={{
-            type: 'number',
-            endAdornment: <InputAdornment position="end">m</InputAdornment>,
-          }}
+          unit="m"
           toolTip='Maximum length of artefact (metres).'
         />
       </Grid>
       <Grid size={{ xs: 6, sm: 4 }}>
-        <InputText
+        <InputDecimal
           name="artefact_height"
           label="Height"
           value={currData?.artefact_height}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          inputProps={{
-            type: 'number',
-            endAdornment: <InputAdornment position="end">m</InputAdornment>,
-          }}
+          unit="m"
           toolTip='Maximum height of artefact (metres).'
         />
       </Grid>
       <Grid size={{ xs: 6, sm: 4 }}>
-        <InputText
+        <InputDecimal
           name="artefact_width"
           label="Width"
           value={currData?.artefact_width}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          inputProps={{
-            type: 'number',
-            endAdornment: <InputAdornment position="end">m</InputAdornment>,
-          }}
+          unit="m"
           toolTip='Maximum width of artefact (metres).'
         />
       </Grid>
       <Grid size={{ xs: 6, sm: 4 }}>
-        <InputText
+        <InputDecimal
           name="artefact_thickness"
           label="Thickness"
           value={currData?.artefact_thickness}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          inputProps={{
-            type: 'number',
-            endAdornment: <InputAdornment position="end">m</InputAdornment>,
-          }}
+          unit="m"
           toolTip='Maximum thickness of artefact (metres).'
         />
       </Grid>
       <Grid size={{ xs: 6, sm: 4 }}>
-        <InputText
+        <InputDecimal
           name="artefact_diameter_est"
           label="Est. diameter"
           value={currData?.artefact_diameter_est}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          inputProps={{
-            type: 'number',
-            endAdornment: <InputAdornment position="end">m</InputAdornment>,
-          }}
+          unit="m"
           toolTip='Estimated diameter of artefact (metres).'
         />
       </Grid>
       <Grid size={{ xs: 6, sm: 4 }}>
-        <InputText
+        <InputDecimal
           name="artefact_diameter_max"
           label="Diameter"
           value={currData?.artefact_diameter_max}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          inputProps={{
-            type: 'number',
-            endAdornment: <InputAdornment position="end">m</InputAdornment>,
-          }}
+          unit="m"
           toolTip='Maximum diameter of artefact (metres).'
         />
       </Grid>
       <Grid size={{ xs: 6, sm: 4 }}>
-        <InputText
+        <InputDecimal
           name="artefact_weight"
           label="Weight"
           value={currData?.artefact_weight}
           onBlur={(data) => handleInputChange(data, currData, setCurrData)}
-          inputProps={{
-            type: 'number',
-            endAdornment: <InputAdornment position="end">g</InputAdornment>,
-          }}
+          unit="g"
           toolTip='Weight of artefact (grams).'
         />
       </Grid>
@@ -279,19 +270,19 @@ export const SpecialistFields = ({ currData, setCurrData }) => {
 
   const handleAddObject = () => {
     const timestamp = formatISO(new Date());
-    let updatedData = { 
-      ...currData, 
+    let updatedData = {
+      ...currData,
       specialist_evaluation: {
           ...currData.specialist_evaluation,
-          [timestamp]: {"specialist": activeActor.uuid}
+          [timestamp]: { "specialist_uuid": activeActor?.uuid || null }
       }
     };
     setCurrData(updatedData);
   };
 
   const handleDelete = (key) => {
-    let updatedData = { 
-      ...currData, 
+    let updatedData = {
+      ...currData,
       specialist_evaluation: {
         ...currData.specialist_evaluation
       }
@@ -319,9 +310,11 @@ export const SpecialistFields = ({ currData, setCurrData }) => {
           );
         })}
       </Grid>
-      <Grid size={{ xs: 12, sm: 6, md: 4, xl: 6 }}>
-        <Button variant="contained" onClick={handleAddObject}>Add Specialist Evaluation</Button>
-      </Grid>
+      {setCurrData && (
+        <Grid size={{ xs: 12, sm: 6, md: 4, xl: 6 }}>
+          <Button variant="contained" onClick={handleAddObject}>Add Specialist Evaluation</Button>
+        </Grid>
+      )}
     </DataSubEntry>
   );
 };

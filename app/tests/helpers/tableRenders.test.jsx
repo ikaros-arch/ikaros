@@ -14,7 +14,7 @@ import {
   selectColDef,
   colDef,
   surveyColDefs
-} from '../../src/helpers/tableRenders';
+} from '../../src/helpers/renderers';
 
 // Mock the imports used in tableRenders.jsx
 vi.mock('react-router-dom', () => ({
@@ -121,7 +121,7 @@ describe('tableRenders', () => {
       
       expect(colDef.field).toBe('changedFields');
       expect(colDef.headerName).toBe('Changed Fields');
-      expect(colDef.flex).toBe(4);
+      expect(colDef.flex).toBe(2);
       expect(colDef.type).toBe('text');
       expect(colDef.editable).toBe(false);
       expect(colDef.sortable).toBe(true);

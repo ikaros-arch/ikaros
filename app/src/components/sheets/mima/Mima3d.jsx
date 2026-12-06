@@ -25,14 +25,14 @@ export const Threed = ({ currData, parent }) => {
 
   if (!currData) {
     return (
-      <ScrollSheet id="3d">
+      <ScrollSheet id="threed">
         <LinearLoading />
       </ScrollSheet>
     );
   }  
   if (!src) {
     return (
-      <ScrollSheet id="3d">
+      <ScrollSheet id="threed">
         <Typography variant="h6" component="p"  sx={{ padding: 1 }}>
           No 3D model available.
         </Typography>
@@ -40,7 +40,7 @@ export const Threed = ({ currData, parent }) => {
     );
   } 
   return (
-    <ScrollSheet id="3d" >
+    <ScrollSheet id="threed" >
       <iframe 
         src={src} 
         scrolling="0" 

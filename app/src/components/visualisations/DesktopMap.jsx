@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import L from "leaflet";
 import "@geoman-io/leaflet-geoman-free";
-import 'leaflet.gridlayer.googlemutant';
 import useCrudActions from '@/hooks/useCrudActions';
 
 
@@ -13,7 +12,7 @@ const DesktopMap = ({ currData, setCurrData, parent }) => {
   const [dataForDb, setDataForDb] = useState(null);
   const [geoJsonForMap, setGeoJsonForMap] = useState(null);
   const buttonAction = useStore(state => state.buttonAction);
-  const setButtonAction = useStore(state => state.setButtonAction);    
+  const setButtonAction = useStore(state => state.setButtonAction);
 
   useEffect(() => {
     let geometryData = {}
@@ -23,18 +22,18 @@ const DesktopMap = ({ currData, setCurrData, parent }) => {
         geometryData = currData?.geometry;
     }
     console.log("Loaded geometries")
-    console.log(currData?.geometry)    
+    console.log(currData?.geometry)
     setGeoJsonForMap(geometryData);
   }, [currData]); 
 
   useEffect(() => {
     console.log(geoJsonForMap)
-  }, [geoJsonForMap]); 
+  }, [geoJsonForMap]);
 
   useCrudActions({
     setSelectedRowData: setCurrData,
     selectedRowData: dataForDb,
-    viewTable: `view_${parent}`,  
+    viewTable: `view_${parent}`,
     editTable: `edit_${parent}`
   });
  
@@ -58,8 +57,8 @@ const DesktopMap = ({ currData, setCurrData, parent }) => {
 
   function saveLayers() {
     const geomanLayers = mapRef.current.pm.getGeomanLayers();
-    const featureGroup = L.featureGroup(geomanLayers);  
-    const data = featureGroup.toGeoJSON();  
+    const featureGroup = L.featureGroup(geomanLayers);
+    const data = featureGroup.toGeoJSON();
     console.log(data);
     const geometryCollection = featureCollectionToGeometryCollection(data);
     console.log(geometryCollection);
@@ -67,12 +66,6 @@ const DesktopMap = ({ currData, setCurrData, parent }) => {
     setDataForDb({"uuid":currData.uuid,"geom": geometryCollection});
     updateButtonAction("save", true)
   }
-
-  const GoogleSat = L.gridLayer
-    .googleMutant({
-      type: "satellite", // valid values are 'roadmap', 'satellite', 'terrain' and 'hybrid'
-    });
-
 
   const EsriSatBasemap = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
   attribution: 'Map data © Esri',
@@ -85,7 +78,6 @@ const DesktopMap = ({ currData, setCurrData, parent }) => {
   });  
 
   const baseMaps = {
-      "Google Sat": GoogleSat,
       "Esri Sat": EsriSatBasemap,
       "Esri Topo": EsriTopoBasemap,
       "Esri Shade": EsriHillshadeBasemap
@@ -98,7 +90,7 @@ const DesktopMap = ({ currData, setCurrData, parent }) => {
         zoom: 12,
         maxZoom: 20,
         layers: [
-          GoogleSat
+          EsriSatBasemap
         ],
       });
       mapRef.current.pm.Toolbar.createCustomControl({

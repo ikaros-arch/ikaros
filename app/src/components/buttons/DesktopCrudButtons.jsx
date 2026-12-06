@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import Typography from '@mui/material/Typography';
 import Paper from '@mui/material/Paper';
-import Grid from '@mui/material/Grid2';
+import Grid from '@mui/material/Grid';
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import CardActionArea from '@mui/material/CardActionArea';
@@ -12,10 +12,15 @@ import SettingsBackupRestoreIcon from '@mui/icons-material/SettingsBackupRestore
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import SaveIcon from '@mui/icons-material/Save';
 import AddIcon from '@mui/icons-material/Add';
-import { useStore } from 'services/store';
+import { useStore } from '@/stores/store';
 import ConfirmationDialog from '@/components/modals/ConfirmationDialog';
 
-const CrudButtons = ({ rowSelected, NewComp }) => {
+/**
+ * `newOnly`: just the New control, on a record that is shown read-only but
+ * where creating is still allowed — offline, for the types the outbox can
+ * create (Phase I.2). Same as the no-row-selected layout, minus its text.
+ */
+const CrudButtons = ({ rowSelected, NewComp, saveOnly, newOnly }) => {
   const [openDialog, setOpenDialog] = useState(false);
   const [dialogConfig, setDialogConfig] = useState({});
   const buttonAction = useStore(state => state.buttonAction);
@@ -51,7 +56,6 @@ const CrudButtons = ({ rowSelected, NewComp }) => {
         confirmButtonColor: "error",
         onConfirm: () => updateButtonAction("delete", true)
       }
-      // Add additional button configurations here if needed
     };
 
     setOpenDialog(true);
@@ -70,18 +74,63 @@ const CrudButtons = ({ rowSelected, NewComp }) => {
 
   const MobileMenu = () => {
     return (
-      <Paper sx={{ position: 'fixed', bottom: 0, left: 0, right: 0 }} style={{zIndex:1190}}  elevation={3}>
+      <Paper sx={{ position: 'fixed', bottom: 0, left: 0, right: 0 }} style={{zIndex:1190}} elevation={3} >
         <BottomNavigation showLabels >
           <BottomNavigationAction label="Revert" icon={<SettingsBackupRestoreIcon />} onClick={() => { handleOpenDialog('revert'); }} />
-          <BottomNavigationAction label="New" icon={<AddIcon />} onClick={() => { updateButtonAction("new", true); }} />
-          <BottomNavigationAction label="Save" icon={<SaveIcon />} onClick={() => { handleSave(); }} />
+          { NewComp ?
+            <NewComp />
+          : <BottomNavigationAction label="New" icon={<AddIcon />} onClick={() => { updateButtonAction("new", true); }} />
+          }
+          <BottomNavigationAction label="Save" icon={<SaveIcon />} onClick={() => { updateButtonAction("save", true); }} />
           <BottomNavigationAction label="Delete" icon={<DeleteForeverIcon />} onClick={() => { handleOpenDialog('delete'); }} />
         </BottomNavigation>
       </Paper>
     );
   }
 
-  if(!rowSelected) {
+  if (saveOnly) {
+    return (
+      <Grid container spacing={1} >
+        { isMobile ? (
+          <Paper sx={{ position: 'fixed', bottom: 0, left: 0, right: 0 }} style={{zIndex:1190}} elevation={3}>
+            <BottomNavigation showLabels >
+              <BottomNavigationAction label="Revert" icon={<SettingsBackupRestoreIcon />} onClick={() => { handleOpenDialog('revert'); }} />
+              <BottomNavigationAction label="Save" icon={<SaveIcon />} onClick={() => { updateButtonAction("save", true); }} />
+            </BottomNavigation>
+          </Paper>
+        ) : (
+          <>
+            <Grid size={{ xs: 6 }} >
+              <Card >
+                <CardActionArea>
+                  <CardContent onClick={() => { handleOpenDialog('revert'); }} >
+                    <SettingsBackupRestoreIcon />
+                    <Typography gutterBottom variant="subtitle1" >
+                      Revert
+                    </Typography>
+                  </CardContent>
+                </CardActionArea>
+              </Card>
+            </Grid>
+            <Grid size={{ xs: 6 }} >
+              <Card >
+                <CardActionArea>
+                  <CardContent onClick={() => { updateButtonAction("save", true); }}>
+                    <SaveIcon />
+                    <Typography gutterBottom variant="subtitle1" >
+                      Save
+                    </Typography>
+                  </CardContent>
+                </CardActionArea>
+              </Card>
+            </Grid>
+          </>
+        )}
+    </Grid>
+    )
+  }
+
+  if(!rowSelected || newOnly) {
     return (
       <Grid container spacing={1} >
         { isMobile ? (
@@ -98,7 +147,7 @@ const CrudButtons = ({ rowSelected, NewComp }) => {
           <Grid size={{ xs: 12 }} >
             <Card >
               <CardActionArea>
-              { NewComp 
+              { NewComp
               ? <NewComp />
               : <CardContent onClick={() => { updateButtonAction("new", true); }}>
                   <AddIcon />
@@ -111,11 +160,13 @@ const CrudButtons = ({ rowSelected, NewComp }) => {
             </Card>
           </Grid>
         )}
-        <Grid size={{ xs: 12 }} >
-          <Typography variant="body1">
-            No record selected. Add new or browse through existing.
-          </Typography>
-        </Grid>
+        {!newOnly && (
+          <Grid size={{ xs: 12 }} >
+            <Typography variant="body1">
+              No record selected. Add new or browse through existing.
+            </Typography>
+          </Grid>
+        )}
       </Grid>
     )
   };
@@ -125,11 +176,17 @@ const CrudButtons = ({ rowSelected, NewComp }) => {
       { isMobile ? (
         <MobileMenu />
       ) : (
-        <Grid container spacing={1} padding={1} sx={{ paddingTop: '22px' }}>
+        <Grid
+          container
+          spacing={1}
+          sx={{
+            padding: 1,
+            paddingTop: '22px'
+          }}>
           <Grid size={{ xs: 3, sm: 3, md: 3, lg: 2 }} >
             <Card >
               <CardActionArea>
-                <CardContent 
+                <CardContent
                   onClick={() => { handleOpenDialog('revert'); }} >
                   <SettingsBackupRestoreIcon />
                   <Typography gutterBottom variant="subtitle1" >
@@ -142,12 +199,15 @@ const CrudButtons = ({ rowSelected, NewComp }) => {
           <Grid size={{ xs: 3, sm: 3, md: 3, lg: 4 }}>
             <Card >
               <CardActionArea>
-                <CardContent onClick={() => { updateButtonAction("new", true); }}>
+              { NewComp
+              ? <NewComp />
+              : <CardContent onClick={() => { updateButtonAction("new", true); }}>
                   <AddIcon />
                   <Typography gutterBottom variant="subtitle1" >
                     New
                   </Typography>
                 </CardContent>
+              }
               </CardActionArea>
             </Card>
           </Grid>
@@ -155,7 +215,7 @@ const CrudButtons = ({ rowSelected, NewComp }) => {
             <Card >
               <CardActionArea>
                 <CardContent onClick={() => { updateButtonAction("save", true); }}>
-                  <SaveIcon  />
+                  <SaveIcon />
                   <Typography gutterBottom variant="subtitle1" >
                     Save
                   </Typography>

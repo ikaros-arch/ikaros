@@ -54,7 +54,7 @@ import traverse from '@babel/traverse';
 
 const srcDir = path.resolve(__dirname, '../../src');
 
-// Aliases from your vite.config.js
+// Aliases from your vite.config.mjs
 const aliases = {
   '@': '/src',
   'assets': '/src/assets',
@@ -65,7 +65,9 @@ const aliases = {
   'services': '/src/services',
 };
 
-describe('Circular Dependency Check', () => {
+// Scans the whole source tree: on a cold run (first run after an install) that
+// can exceed the 5 s default test timeout, so this suite gets 30 s.
+describe('Circular Dependency Check', { timeout: 30_000 }, () => {
   it('should not have circular dependencies', () => {
     const dependencyGraph = buildDependencyGraph();
     const circularDeps = findCircularDependencies(dependencyGraph);
@@ -129,37 +131,42 @@ function findCircularDependencies(graph) {
   const recursionStack = new Set();
   const nodesInCycle = new Set();
   
-  function dfs(node, path = []) {
+  // `trail`, not `path`: naming it `path` shadowed the imported `path`
+  // module, so the moment a cycle was actually found this threw
+  // "path.relative is not a function" while formatting the report — i.e. the
+  // bug was invisible until the test had something to say, and then it
+  // replaced the cycle it had found with a confusing TypeError.
+  function dfs(node, trail = []) {
     // Skip if already in recursion stack
     if (recursionStack.has(node)) {
       // Found a cycle
-      const cycleStart = path.indexOf(node);
+      const cycleStart = trail.indexOf(node);
       if (cycleStart !== -1) {
-        const cycle = path.slice(cycleStart);
-        
+        const cycle = trail.slice(cycleStart);
+
         // Format the paths to be relative to srcDir for readability
         const formattedCycle = cycle.map(p => path.relative(srcDir, p));
-        
+
         cycles.push(formattedCycle);
-        
+
         // Mark all nodes in this cycle
         cycle.forEach(n => nodesInCycle.add(n));
       }
       return;
     }
-    
+
     // Skip if already visited and not part of a cycle
     if (visited.has(node) && !nodesInCycle.has(node)) {
       return;
     }
-    
+
     visited.add(node);
     recursionStack.add(node);
-    path.push(node);
-    
+    trail.push(node);
+
     if (graph[node]) {
       for (const dependency of graph[node]) {
-        dfs(dependency, [...path]);
+        dfs(dependency, [...trail]);
       }
     }
     
